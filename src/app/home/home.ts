@@ -19,6 +19,7 @@ import {
   utils,
   waapi,
   type Scope,
+  type WAAPIAnimation,
 } from 'animejs';
 import { PreloaderService } from '../services/preloader.service';
 import { LenisService } from '../services/lenis.service';
@@ -54,6 +55,7 @@ export class Home implements OnDestroy {
   private readonly portrait = viewChild.required<ElementRef<HTMLElement>>('portrait');
   private readonly portraitImg = viewChild.required<ElementRef<HTMLImageElement>>('portraitImg');
   private readonly marqueeTrack = viewChild.required<ElementRef<HTMLElement>>('marqueeTrack');
+  private readonly marqueeGroup = viewChild.required<ElementRef<HTMLElement>>('marqueeGroup');
   private readonly actionButtons = viewChildren<ElementRef<HTMLElement>>('magnetBtn');
 
   private readonly preloaderService = inject(PreloaderService);
@@ -62,9 +64,13 @@ export class Home implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
 
   private pollTimer?: ReturnType<typeof setInterval>;
+  private resizeTimer?: ReturnType<typeof setTimeout>;
   private heroStarted = false;
   private scope?: Scope;
+  private marqueeAnimation?: WAAPIAnimation;
+  private marqueeWidth = 0;
   private magneticCleanups: Array<() => void> = [];
+  private removeResizeListener?: () => void;
 
   constructor() {
     afterNextRender(() => {
@@ -72,6 +78,15 @@ export class Home implements OnDestroy {
         this.revealStaticHero();
       }
       this.pollTimer = setInterval(() => this.checkPreloader(), 60);
+
+      // The strip needs enough copies to cover the viewport at every scroll
+      // position; refill when the viewport grows.
+      const onResize = (): void => {
+        if (this.resizeTimer) clearTimeout(this.resizeTimer);
+        this.resizeTimer = setTimeout(() => this.fillMarquee(), 220);
+      };
+      window.addEventListener('resize', onResize);
+      this.removeResizeListener = () => window.removeEventListener('resize', onResize);
     });
 
     this.destroyRef.onDestroy(() => this.teardown());
@@ -126,6 +141,8 @@ export class Home implements OnDestroy {
     this.heroStarted = true;
 
     requestAnimationFrame(() => {
+      const marqueeWidth = this.fillMarquee();
+
       this.scope = createScope({
         root: this.hero().nativeElement,
         defaults: { ease: EASE.outLong },
@@ -140,7 +157,7 @@ export class Home implements OnDestroy {
 
         this.animateEntrance();
         this.animateAmbientLayers();
-        this.animateMarquee();
+        if (marqueeWidth > 0) this.startMarquee(marqueeWidth);
         this.initMagneticButtons();
       });
     });
@@ -318,12 +335,54 @@ export class Home implements OnDestroy {
     });
   }
 
-  private animateMarquee(): void {
-    waapi.animate(this.marqueeTrack().nativeElement, {
-      x: ['0%', '-50%'],
-      duration: 28000,
+  /**
+   * Clone the source group until the track covers the viewport plus one group,
+   * so shifting by exactly one group never exposes a gap. Returns the group
+   * width (the distance travelled per loop).
+   */
+  private fillMarquee(): number {
+    const track = this.marqueeTrack().nativeElement;
+    const group = this.marqueeGroup().nativeElement;
+    const groupWidth = group.getBoundingClientRect().width;
+    if (!groupWidth) return 0;
+
+    const required = window.innerWidth + groupWidth;
+    let clones = track.querySelectorAll('[data-marquee-clone]').length;
+
+    while (track.scrollWidth < required && clones < 12) {
+      const clone = group.cloneNode(true) as HTMLElement;
+      clone.removeAttribute('id');
+      clone.setAttribute('data-marquee-clone', '');
+      clone.setAttribute('aria-hidden', 'true');
+      track.appendChild(clone);
+      clones += 1;
+    }
+
+    return groupWidth;
+  }
+
+  /**
+   * Infinite marquee: the track travels exactly one group width and restarts.
+   * Because every copy is identical, the restart is invisible.
+   */
+  private startMarquee(groupWidth: number): void {
+    this.marqueeWidth = groupWidth;
+    this.marqueeAnimation?.revert();
+    this.marqueeAnimation = waapi.animate(this.marqueeTrack().nativeElement, {
+      x: [0, -groupWidth],
+      duration: (groupWidth / 70) * 1000,
       loop: true,
       ease: 'linear',
+    });
+
+    // Late webfonts change the group width; re-measure once they are ready so
+    // the loop distance keeps matching the real group.
+    document.fonts?.ready.then(() => {
+      if (!this.heroStarted) return;
+      const width = this.fillMarquee();
+      if (width > 0 && Math.abs(width - this.marqueeWidth) > 1) {
+        this.startMarquee(width);
+      }
     });
   }
 
@@ -333,6 +392,10 @@ export class Home implements OnDestroy {
 
   private teardown(): void {
     if (this.pollTimer) clearInterval(this.pollTimer);
+    if (this.resizeTimer) clearTimeout(this.resizeTimer);
+    this.removeResizeListener?.();
+    this.marqueeAnimation?.revert();
+    this.marqueeAnimation = undefined;
     this.magneticCleanups.forEach((cleanup) => cleanup());
     this.magneticCleanups = [];
     this.scope?.revert();

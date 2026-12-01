@@ -38,8 +38,10 @@ describe('Home', () => {
     expect(fixture.nativeElement.querySelectorAll('.hero__meta-item').length).toBe(4);
   });
 
-  it('renders the duplicated marquee groups for the infinite loop', () => {
-    expect(fixture.nativeElement.querySelectorAll('.marquee__group').length).toBe(2);
+  it('renders one source marquee group that the runtime clones to fill the viewport', () => {
+    const groups = fixture.nativeElement.querySelectorAll('.marquee__group');
+    expect(groups.length).toBe(1);
+    expect(groups[0].querySelectorAll('span:not(.marquee__sep)').length).toBeGreaterThan(0);
   });
 
   it('renders the hero portrait with an optimized source and caption', () => {
