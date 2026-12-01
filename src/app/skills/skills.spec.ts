@@ -5,41 +5,69 @@ import { setupBrowserMocks } from '../test-utils';
 
 setupBrowserMocks();
 
-vi.mock('gsap', () => ({ gsap: { to: vi.fn(() => ({ kill: vi.fn() })), from: vi.fn(() => ({ kill: vi.fn() })), fromTo: vi.fn(() => ({ kill: vi.fn(), scrollTrigger: { kill: vi.fn() } })), set: vi.fn(), timeline: () => ({ to: vi.fn().mockReturnThis(), from: vi.fn().mockReturnThis(), add: vi.fn().mockReturnThis(), kill: vi.fn() }), registerPlugin: vi.fn() } }));
-vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: { create: vi.fn(() => ({ kill: vi.fn() })) } }));
-
 describe('Skills', () => {
   let component: Skills;
   let fixture: ComponentFixture<Skills>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [Skills], schemas: [NO_ERRORS_SCHEMA] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [Skills],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
     fixture = TestBed.createComponent(Skills);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
   it('should create', () => expect(component).toBeTruthy());
-  it('has frontend skills', () => expect(component.frontendSkills.length).toBeGreaterThan(0));
-  it('has all skill categories', () => {
+
+  it('has all skill categories with their sizes', () => {
     expect(component.frontendSkills.length).toBe(7);
     expect(component.backendSkills.length).toBe(6);
     expect(component.databaseSkills.length).toBe(3);
     expect(component.aiSkills.length).toBe(5);
     expect(component.toolsSkills.length).toBe(4);
   });
-  it('each frontend skill has name and level', () => {
-    for (const s of component.frontendSkills) expect(s.name && typeof s.level === 'number').toBeTruthy();
+
+  it('every skill has a name and a numeric level between 0 and 100', () => {
+    const all = [
+      ...component.frontendSkills,
+      ...component.backendSkills,
+      ...component.databaseSkills,
+      ...component.aiSkills,
+    ];
+    for (const skill of all) {
+      expect(skill.name.length).toBeGreaterThan(0);
+      expect(skill.level).toBeGreaterThanOrEqual(0);
+      expect(skill.level).toBeLessThanOrEqual(100);
+    }
   });
-  it('each backend skill has name and level', () => {
-    for (const s of component.backendSkills) expect(s.name && typeof s.level === 'number').toBeTruthy();
+
+  it('every tool has a name and an icon class', () => {
+    for (const tool of component.toolsSkills) {
+      expect(tool.name.length).toBeGreaterThan(0);
+      expect(tool.icon).toContain('fa-');
+    }
   });
-  it('each tool has name and icon class', () => {
-    for (const s of component.toolsSkills) expect(s.name && s.class).toBeTruthy();
+
+  it('renders a meter for every skill with its data-level', () => {
+    const fills: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.skill__fill');
+    expect(fills.length).toBe(
+      component.frontendSkills.length +
+        component.backendSkills.length +
+        component.databaseSkills.length +
+        component.aiSkills.length,
+    );
+    expect(fills[0].dataset['level']).toBe(String(component.frontendSkills[0].level));
   });
-  it('renders heading', () => {
+
+  it('renders the section heading', () => {
     const h2 = fixture.nativeElement.querySelector('h2');
     expect(h2).toBeTruthy();
-    expect(h2.textContent).toContain('Habilidades');
+    expect(h2.textContent).toContain('Herramientas');
+  });
+
+  it('renders the tool list', () => {
+    expect(fixture.nativeElement.querySelectorAll('.tool').length).toBe(4);
   });
 });

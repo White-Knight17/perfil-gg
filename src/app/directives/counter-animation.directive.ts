@@ -1,24 +1,14 @@
-import {
-  Directive,
-  ElementRef,
-  inject,
-  input,
-  OnDestroy,
-  afterNextRender,
-} from '@angular/core';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Directive, ElementRef, inject, input, OnDestroy, afterNextRender } from '@angular/core';
+import { animate, onScroll, type JSAnimation } from 'animejs';
 import { AnimationConfigService } from '../services/animation-config.service';
+import { EASE } from '../motion';
 
 /**
- * CounterAnimationDirective — animates a number from 0 to the element's
- * parsed textContent value when it scrolls into view.
+ * CounterAnimationDirective — counts a number from 0 to the element's parsed
+ * text content when it scrolls into view.
  *
- * Usage:
  * ```html
- * <span appCounterAnimation [duration]="2" prefix="+" suffix="K">
- *   150
- * </span>
+ * <span appCounterAnimation [duration]="1200" suffix="+">150</span>
  * ```
  */
 @Directive({
@@ -26,11 +16,11 @@ import { AnimationConfigService } from '../services/animation-config.service';
   standalone: true,
 })
 export class CounterAnimationDirective implements OnDestroy {
-  private readonly el = inject(ElementRef);
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly animationConfig = inject(AnimationConfigService);
 
-  /** Animation duration in seconds */
-  readonly duration = input(2);
+  /** Animation duration in milliseconds */
+  readonly duration = input(1300);
 
   /** Text prepended to the number (e.g. '+') */
   readonly prefix = input('');
@@ -38,46 +28,37 @@ export class CounterAnimationDirective implements OnDestroy {
   /** Text appended to the number (e.g. 'K', '%') */
   readonly suffix = input('');
 
-  private animation?: gsap.core.Tween;
-  private scrollTriggerInstance?: ScrollTrigger;
+  private animation?: JSAnimation;
 
   constructor() {
     afterNextRender(() => {
-      const targetValue = parseInt(this.el.nativeElement.textContent, 10);
-    if (isNaN(targetValue)) return;
+      const node = this.el.nativeElement;
+      const target = Number.parseInt(node.textContent ?? '', 10);
+      if (Number.isNaN(target)) return;
 
-    // Set initial display to 0 (with prefix/suffix)
-    this.el.nativeElement.textContent = `${this.prefix()}0${this.suffix()}`;
+      const render = (value: number): void => {
+        node.textContent = `${this.prefix()}${Math.round(value)}${this.suffix()}`;
+      };
 
-    if (this.animationConfig.reducedMotion()) {
-      // Jump directly to final value
-      this.el.nativeElement.textContent = `${this.prefix()}${targetValue}${this.suffix()}`;
-      return;
-    }
+      if (this.animationConfig.reducedMotion()) {
+        render(target);
+        return;
+      }
 
-    const counter = { value: 0 };
+      const counter = { value: 0 };
+      render(0);
 
-    this.animation = gsap.to(counter, {
-      value: targetValue,
-      duration: this.duration(),
-      ease: 'power3.out',
-      onUpdate: () => {
-        this.el.nativeElement.textContent = `${this.prefix()}${Math.round(counter.value)}${this.suffix()}`;
-      },
-      scrollTrigger: {
-        trigger: this.el.nativeElement,
-        start: 'top 90%',
-        toggleActions: 'play none none reverse',
-        scroller: document.body, // Required: Lenis uses body as scroller proxy
-      },
-    });
-
-    this.scrollTriggerInstance = this.animation.scrollTrigger as ScrollTrigger;
+      this.animation = animate(counter, {
+        value: [0, target],
+        duration: this.duration(),
+        ease: EASE.out,
+        onUpdate: () => render(counter.value),
+        autoplay: onScroll({ target: node, enter: 'bottom-=12% top' }),
+      });
     });
   }
 
   ngOnDestroy(): void {
-    this.animation?.kill();
-    this.scrollTriggerInstance?.kill();
+    this.animation?.revert();
   }
 }

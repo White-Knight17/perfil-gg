@@ -2,12 +2,11 @@ import { Injectable, Inject, PLATFORM_ID, signal, WritableSignal } from '@angula
 import { isPlatformBrowser } from '@angular/common';
 
 /**
- * AnimationConfigService — centralized animation settings with
- * reduced-motion support.
+ * AnimationConfigService — centralized animation preferences.
  *
- * - Detects `prefers-reduced-motion` media query (SSR-guarded)
- * - Exposes a `reducedMotion` Signal for reactive consumption
- * - Provides a `durationMultiplier` Signal (1 = normal, 0 = reduced motion)
+ * - Detects `prefers-reduced-motion` (browser only, defensive against
+ *   environments without `matchMedia`, e.g. jsdom)
+ * - Exposes a `reducedMotion` signal and a `durationMultiplier` signal
  */
 @Injectable({ providedIn: 'root' })
 export class AnimationConfigService {
@@ -25,16 +24,19 @@ export class AnimationConfigService {
     this.reducedMotion = signal(false);
     this.durationMultiplier = signal(1);
 
-    if (isPlatformBrowser(platformId)) {
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      this.reducedMotion.set(mq.matches);
-      this.durationMultiplier.set(mq.matches ? 0 : 1);
-
-      // Listen for changes while the user is on the page
-      mq.addEventListener('change', (event) => {
-        this.reducedMotion.set(event.matches);
-        this.durationMultiplier.set(event.matches ? 0 : 1);
-      });
+    if (!isPlatformBrowser(platformId) || typeof window.matchMedia !== 'function') {
+      return;
     }
+
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.apply(query.matches);
+
+    const onChange = (event: MediaQueryListEvent): void => this.apply(event.matches);
+    query.addEventListener?.('change', onChange);
+  }
+
+  private apply(reduced: boolean): void {
+    this.reducedMotion.set(reduced);
+    this.durationMultiplier.set(reduced ? 0 : 1);
   }
 }

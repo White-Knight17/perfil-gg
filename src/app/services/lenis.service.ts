@@ -1,16 +1,13 @@
 import { Inject, Injectable, NgZone, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import Lenis from 'lenis';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 /**
- * LenisService — smooth scroll engine with SSR guards.
+ * LenisService — smooth scrolling engine (SSR guarded).
  *
- * - init() must be called explicitly from App.ngAfterViewInit
- * - Exposes the Lenis instance via `instance` getter for ScrollTrigger sync
- * - Automatically syncs GSAP ScrollTrigger with Lenis on init
- * - All scroll operations run outside Angular zone for performance
+ * Lenis scrolls the window, so scroll-based observers (including anime.js
+ * `onScroll`) read the real scroll position; no proxy layer is needed.
+ * All scroll work runs outside Angular's zone.
  */
 @Injectable({ providedIn: 'root' })
 export class LenisService {
@@ -24,90 +21,53 @@ export class LenisService {
     this.isBrowser = isPlatformBrowser(this.platformId);
   }
 
-  /** Get the raw Lenis instance for advanced ScrollTrigger integration */
+  /** Raw Lenis instance for advanced integrations */
   get instance(): Lenis | null {
     return this.lenis;
   }
 
-  /** Initialize Lenis — must be called from ngAfterViewInit (browser only) */
+  /** Initialize Lenis — call once after the preloader releases the site */
   init(): void {
-    if (!this.isBrowser) return;
+    if (!this.isBrowser || this.lenis) return;
 
     this.lenis = new Lenis({
-      duration: 1.2,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       wheelMultiplier: 1,
-      touchMultiplier: 1.5,
+      touchMultiplier: 1.35,
       infinite: false,
     });
 
-    // Run the Lenis animation frame loop outside Angular's zone
     this.ngZone.runOutsideAngular(() => {
-      const raf = (time: number) => {
+      const raf = (time: number): void => {
         this.lenis?.raf(time);
         requestAnimationFrame(raf);
       };
       requestAnimationFrame(raf);
     });
-
-    this.syncWithGsap();
   }
 
-  /**
-   * Programmatic smooth scroll to a target element or CSS selector.
-   *
-   * @param target  CSS selector string or HTMLElement
-   * @param options Optional offset and duration overrides
-   */
-  scrollTo(
-    target: string | HTMLElement,
-    options?: { offset?: number; duration?: number },
-  ): void {
-    if (!this.lenis) return;
+  /** Programmatic smooth scroll to a selector or element. */
+  scrollTo(target: string | HTMLElement, options?: { offset?: number; duration?: number }): void {
+    if (!this.lenis) {
+      const node = typeof target === 'string' ? document.querySelector(target) : target;
+      node?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
 
     this.ngZone.runOutsideAngular(() => {
-      this.lenis!.scrollTo(target, {
+      this.lenis?.scrollTo(target, {
         offset: options?.offset ?? 0,
-        duration: options?.duration ?? 1.5,
+        duration: options?.duration ?? 1.3,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       });
     });
   }
 
-  /** Cleanup — call in ngOnDestroy of the root component */
+  /** Cleanup */
   destroy(): void {
     this.lenis?.destroy();
     this.lenis = null;
-  }
-
-  /**
-   * Sync GSAP ScrollTrigger with Lenis so all scroll-based animations
-   * use Lenis's smooth scroll data instead of native scroll.
-   */
-  private syncWithGsap(): void {
-    if (!this.lenis) return;
-    const lenisRef = this.lenis;
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    ScrollTrigger.scrollerProxy(document.body, {
-      scrollTop(value) {
-        if (arguments.length) {
-          lenisRef.scrollTo(value as number, { immediate: true });
-        }
-        return lenisRef.scroll;
-      },
-      getBoundingClientRect() {
-        return {
-          top: 0,
-          left: 0,
-          width: window.innerWidth,
-          height: window.innerHeight,
-        };
-      },
-    });
-
-    lenisRef.on('scroll', ScrollTrigger.update);
   }
 }

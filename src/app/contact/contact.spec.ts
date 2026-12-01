@@ -31,29 +31,38 @@ describe('Contact', () => {
 
   it('should create', () => expect(component).toBeTruthy());
   it('form starts with correct state flags', () => {
-    expect(component.isSubmitting).toBe(false);
-    expect(component.showSuccess).toBe(false);
-    expect(component.showError).toBe(false);
+    expect(component.isSubmitting()).toBe(false);
+    expect(component.showSuccess()).toBe(false);
+    expect(component.showError()).toBe(false);
   });
   it('form should be invalid when empty', () => {
     expect(component.form.invalid).toBe(true);
   });
   it('sends POST to Formspree when valid', () => {
-    component.form.patchValue({ name: 'Test', email: 'a@b.com', subject: 'Hola', message: 'Un mensaje de prueba' });
+    component.form.patchValue({
+      name: 'Test',
+      email: 'a@b.com',
+      subject: 'Hola',
+      message: 'Un mensaje de prueba',
+    });
     httpClient.post.mockReturnValue(of({}));
     component.onSubmit();
-    expect(httpClient.post).toHaveBeenCalledWith('https://formspree.io/f/xreowwza', expect.any(Object), expect.any(Object));
+    expect(httpClient.post).toHaveBeenCalledWith(
+      'https://formspree.io/f/xreowwza',
+      expect.any(Object),
+      expect.any(Object),
+    );
   });
   it('resetForm clears error and success', () => {
-    component.showError = true;
-    component.showSuccess = true;
+    component.showError.set(true);
+    component.showSuccess.set(true);
     component.resetForm();
-    expect(component.showError).toBe(false);
-    expect(component.showSuccess).toBe(false);
+    expect(component.showError()).toBe(false);
+    expect(component.showSuccess()).toBe(false);
   });
   it('renders heading', () => {
     const h2 = fixture.nativeElement.querySelector('h2');
     expect(h2).toBeTruthy();
-    expect(h2.textContent).toContain('Trabajemos');
+    expect(h2.textContent).toContain('Contame');
   });
 });

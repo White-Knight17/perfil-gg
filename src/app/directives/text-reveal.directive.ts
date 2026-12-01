@@ -1,24 +1,22 @@
+import { Directive, ElementRef, inject, input, OnDestroy, afterNextRender } from '@angular/core';
 import {
-  Directive,
-  ElementRef,
-  inject,
-  input,
-  OnDestroy,
-  afterNextRender,
-} from '@angular/core';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  animate,
+  onScroll,
+  splitText,
+  stagger,
+  utils,
+  type JSAnimation,
+  type TextSplitter,
+} from 'animejs';
 import { AnimationConfigService } from '../services/animation-config.service';
+import { EASE } from '../motion';
 
 /**
- * TextRevealDirective — splits text content into individual character
- * `<span>` elements and animates them with a staggered reveal on scroll.
+ * TextRevealDirective — splits the host text with anime.js `splitText`
+ * and reveals the characters with a staggered `onScroll` animation.
  *
- * Usage:
  * ```html
- * <h1 appTextReveal [stagger]="0.03" [duration]="1">
- *   Each letter reveals one by one
- * </h1>
+ * <h2 appTextReveal [stagger]="18">Cada letra aparece</h2>
  * ```
  */
 @Directive({
@@ -26,55 +24,46 @@ import { AnimationConfigService } from '../services/animation-config.service';
   standalone: true,
 })
 export class TextRevealDirective implements OnDestroy {
-  private readonly el = inject(ElementRef);
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly animationConfig = inject(AnimationConfigService);
 
-  /** Seconds between each character animation */
-  readonly stagger = input(0.02);
+  /** Milliseconds between characters */
+  readonly stagger = input(22);
 
-  /** Duration of each character animation (seconds) */
-  readonly duration = input(0.8);
+  /** Duration of each character animation (milliseconds) */
+  readonly duration = input(700);
 
-  private animation?: gsap.core.Tween;
+  private animation?: JSAnimation;
+  private splitter?: TextSplitter;
 
   constructor() {
     afterNextRender(() => {
+      const node = this.el.nativeElement;
+
       if (this.animationConfig.reducedMotion()) {
-      // Ensure text is visible when animations are disabled
-      this.el.nativeElement.style.opacity = '1';
-      return;
-    }
+        utils.set(node, { opacity: 1 });
+        return;
+      }
 
-    const text = this.el.nativeElement.textContent as string;
-    this.el.nativeElement.innerHTML = '';
+      this.splitter = splitText(node, { words: false, chars: true, accessible: true });
+      const chars = this.splitter.chars;
+      if (!chars.length) return;
 
-    // Wrap each character in its own span
-    for (const char of text) {
-      const span = document.createElement('span');
-      span.textContent = char === ' ' ? '\u00A0' : char;
-      span.style.display = 'inline-block';
-      this.el.nativeElement.appendChild(span);
-    }
+      utils.set(chars, { opacity: 0, y: '70%' });
 
-    // Use set + to instead of from for robustness with SSR hydration
-    gsap.set(this.el.nativeElement.children, { opacity: 0, y: 20, rotationX: -90 });
-    this.animation = gsap.to(this.el.nativeElement.children, {
-      opacity: 1,
-      y: 0,
-      rotationX: 0,
-      stagger: this.stagger(),
-      duration: this.duration(),
-      ease: 'back.out(1.7)',
-      scrollTrigger: {
-        trigger: this.el.nativeElement,
-        start: 'top 90%',
-        scroller: document.body, // Required: Lenis uses body as scroller proxy
-      },
+      this.animation = animate(chars, {
+        opacity: [0, 1],
+        y: ['70%', '0%'],
+        duration: this.duration(),
+        delay: stagger(this.stagger()),
+        ease: EASE.back,
+        autoplay: onScroll({ target: node, enter: 'bottom-=10% top' }),
       });
     });
   }
 
   ngOnDestroy(): void {
-    this.animation?.kill();
+    this.animation?.revert();
+    this.splitter?.revert();
   }
 }

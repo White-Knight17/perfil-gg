@@ -6,16 +6,6 @@ import { setupBrowserMocks } from '../test-utils';
 
 setupBrowserMocks();
 
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn(() => ({ kill: vi.fn() })),
-    from: vi.fn(() => ({ kill: vi.fn() })),
-    fromTo: vi.fn(() => ({ kill: vi.fn() })),
-    set: vi.fn(),
-    timeline: () => ({ to: vi.fn().mockReturnThis(), add: vi.fn().mockReturnThis(), kill: vi.fn() }),
-  },
-}));
-
 describe('Preloader', () => {
   let component: Preloader;
   let fixture: ComponentFixture<Preloader>;
@@ -33,25 +23,28 @@ describe('Preloader', () => {
   });
 
   it('should create', () => expect(component).toBeTruthy());
-  it('has preloader overlay', () => expect(fixture.nativeElement.querySelector('.preloader-overlay')).toBeTruthy());
-  it('displays GG initials', () => {
-    const text = fixture.nativeElement.querySelector('.gradient-text');
-    expect(text).toBeTruthy();
-    expect(text.textContent?.trim()).toBe('GG');
+
+  it('renders the full-screen overlay', () => {
+    expect(fixture.nativeElement.querySelector('.preloader-overlay')).toBeTruthy();
   });
-  it('displays name', () => {
+
+  it('renders the counter starting at 000', () => {
+    const counter = fixture.nativeElement.querySelector('.preloader-count');
+    expect(counter).toBeTruthy();
+    expect(counter.textContent?.trim()).toBe('000');
+  });
+
+  it('renders the name and role', () => {
     const h1 = fixture.nativeElement.querySelector('h1');
-    expect(h1).toBeTruthy();
     expect(h1.textContent).toContain('German Giorgio');
+
+    const role = fixture.nativeElement.querySelector('.preloader-role');
+    expect(role.textContent).toContain('Desarrollador');
+    expect(role.textContent).toContain('Full-Stack');
   });
-  it('displays title (with non-breaking spaces from stagger prep)', () => {
-    const p = fixture.nativeElement.querySelector('p');
-    expect(p).toBeTruthy();
-    expect(p.textContent).toContain('Desarrollador');
-    expect(p.textContent).toContain('Full-Stack');
-  });
-  it('preloaderService.done() is false before animation', () => {
-    const ps = TestBed.inject(PreloaderService);
-    expect(ps.done()).toBe(false);
+
+  it('preloaderService.done() is false before the animation completes', () => {
+    const service = TestBed.inject(PreloaderService);
+    expect(service.done()).toBe(false);
   });
 });

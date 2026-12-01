@@ -1,94 +1,53 @@
 import {
   Component,
-  OnDestroy,
-  ViewChild,
+  DestroyRef,
   ElementRef,
   afterNextRender,
+  inject,
+  viewChild,
 } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { animate, createScope, onScroll, stagger, utils, type Scope } from 'animejs';
 import { ScrollRevealDirective } from '../directives/scroll-reveal.directive';
-import { AnimationConfigService } from '../services/animation-config.service';
 
+interface Skill {
+  name: string;
+  level: number;
+}
+
+interface Tool {
+  name: string;
+  icon: string;
+}
+
+/**
+ * Skills — capability matrix with anime.js meters.
+ * Every meter starts at 0 and grows to its `data-level` when the section
+ * enters the viewport; reduced motion jumps straight to the final width.
+ */
 @Component({
   selector: 'app-skills',
   standalone: true,
-  imports: [MatIconModule, ScrollRevealDirective],
+  imports: [ScrollRevealDirective],
   templateUrl: './skills.html',
   styleUrl: './skills.css',
 })
-export class Skills implements OnDestroy {
-  @ViewChild('skillsSection') skillsSection!: ElementRef<HTMLElement>;
+export class Skills {
+  private readonly section = viewChild.required<ElementRef<HTMLElement>>('skillsSection');
+  private readonly destroyRef = inject(DestroyRef);
 
-  private scrollTrigger?: ScrollTrigger;
-  private barTweens: gsap.core.Tween[] = [];
+  private scope?: Scope;
 
-  constructor(
-    private readonly animationConfig: AnimationConfigService,
-  ) {
-    afterNextRender(() => {
-      this.animateSkillBars();
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.barTweens.forEach((t) => t.kill());
-    this.barTweens = [];
-    this.scrollTrigger?.kill();
-  }
-
-  /**
-   * Animate all `.skill-fill` bars from 0% to their target percentage
-   * using GSAP ScrollTrigger scrub.
-   */
-  private animateSkillBars(): void {
-    const fills: HTMLElement[] = Array.from(
-      this.skillsSection.nativeElement.querySelectorAll('.skill-fill'),
-    );
-    if (!fills.length) return;
-
-    // Store target widths and set initial to 0
-    const targets: { el: HTMLElement; level: number }[] = fills.map((el) => {
-      const level = parseInt(el.dataset['level'] ?? '0', 10);
-      el.style.width = '0%';
-      return { el, level };
-    });
-
-    if (this.animationConfig.reducedMotion()) {
-      targets.forEach(({ el, level }) => {
-        el.style.width = `${level}%`;
-      });
-      return;
-    }
-
-    targets.forEach(({ el, level }) => {
-      const tween = gsap.to(el, {
-        width: `${level}%`,
-        duration: 1.5,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: this.skillsSection.nativeElement,
-          start: 'top 75%',
-          toggleActions: 'play none none none',
-          scroller: document.body, // Required: Lenis uses body as scroller proxy
-        },
-      });
-      this.barTweens.push(tween);
-    });
-  }
-
-  frontendSkills = [
+  readonly frontendSkills: Skill[] = [
     { name: 'Angular', level: 90 },
     { name: 'TypeScript', level: 85 },
     { name: 'SASS / CSS3', level: 80 },
     { name: 'HTML5', level: 95 },
     { name: 'Tailwind CSS', level: 75 },
-    { name: 'GSAP', level: 70 },
+    { name: 'GSAP / anime.js', level: 78 },
     { name: 'Angular Material', level: 85 },
   ];
 
-  backendSkills = [
+  readonly backendSkills: Skill[] = [
     { name: 'NestJS', level: 85 },
     { name: 'Node.js', level: 90 },
     { name: 'Express', level: 80 },
@@ -97,24 +56,63 @@ export class Skills implements OnDestroy {
     { name: 'RESTful APIs', level: 90 },
   ];
 
-  databaseSkills = [
+  readonly databaseSkills: Skill[] = [
     { name: 'PostgreSQL', level: 80 },
     { name: 'MySQL', level: 75 },
     { name: 'MongoDB', level: 70 },
   ];
 
-  aiSkills = [
-    { name: 'Agentes Autónomos', level: 85 },
-    { name: 'Prompt Engineering', level: 80 },
+  readonly aiSkills: Skill[] = [
+    { name: 'Agentes autónomos', level: 85 },
+    { name: 'Prompt engineering', level: 80 },
     { name: 'Integración de LLMs', level: 75 },
-    { name: 'Machine Learning', level: 70 },
-    { name: 'Procesamiento de Lenguaje Natural', level: 75 },
+    { name: 'Machine learning', level: 70 },
+    { name: 'Procesamiento de lenguaje natural', level: 75 },
   ];
 
-  toolsSkills = [
-    { name: 'Docker', class: 'fa-brands fa-docker tool-icon-docker' },
-    { name: 'Git / GitHub', class: 'fa-brands fa-github tool-icon-github' },
-    { name: 'Metodologías Ágiles', class: 'fa-solid fa-rotate tool-icon-agile' },
-    { name: 'UML / DER', class: 'fa-solid fa-diagram-project tool-icon-uml' },
+  readonly toolsSkills: Tool[] = [
+    { name: 'Docker', icon: 'fa-brands fa-docker' },
+    { name: 'Git / GitHub', icon: 'fa-brands fa-github' },
+    { name: 'Metodologías ágiles', icon: 'fa-solid fa-rotate' },
+    { name: 'UML / DER', icon: 'fa-solid fa-diagram-project' },
   ];
+
+  constructor() {
+    afterNextRender(() => {
+      const section = this.section().nativeElement;
+
+      this.scope = createScope({
+        root: section,
+        mediaQueries: { reduce: '(prefers-reduced-motion: reduce)' },
+      });
+
+      this.scope.add((self) => {
+        const fills = Array.from(section.querySelectorAll<HTMLElement>('.skill__fill'));
+        if (!fills.length) return;
+
+        const levelOf = (element: HTMLElement): string =>
+          `${Number(element.dataset['level'] ?? 0)}%`;
+
+        if (self?.matches['reduce']) {
+          fills.forEach((fill) => utils.set(fill, { width: levelOf(fill) }));
+          return;
+        }
+
+        fills.forEach((fill) => utils.set(fill, { width: '0%' }));
+
+        animate(fills, {
+          width: (target: unknown) => levelOf(target as HTMLElement),
+          duration: 1300,
+          delay: stagger(55),
+          ease: 'out(3)',
+          autoplay: onScroll({ target: section, enter: 'bottom-=10% top' }),
+        });
+      });
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.scope?.revert();
+      this.scope = undefined;
+    });
+  }
 }

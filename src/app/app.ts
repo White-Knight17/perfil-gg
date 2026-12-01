@@ -1,17 +1,17 @@
 import {
   Component,
-  OnDestroy,
-  ViewChild,
-  ViewChildren,
+  DestroyRef,
   ElementRef,
-  QueryList,
-  NgZone,
   HostListener,
-  signal,
+  NgZone,
+  OnDestroy,
   afterNextRender,
+  inject,
+  signal,
+  viewChild,
+  viewChildren,
 } from '@angular/core';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { animate, createTimeline, onScroll, stagger, utils, type JSAnimation, type Timeline } from 'animejs';
 import { Home } from './home/home';
 import { Projects } from './projects/projects';
 import { Skills } from './skills/skills';
@@ -20,18 +20,19 @@ import { Showcase } from './showcase/showcase';
 import { Preloader } from './preloader/preloader';
 import { LenisService } from './services/lenis.service';
 import { PreloaderService } from './services/preloader.service';
+import { EASE } from './motion';
+
+interface NavLink {
+  id: string;
+  label: string;
+  index: string;
+}
 
 /**
- * App root — orchestrates preloader → main content transition,
- * nav scroll spy, and mobile hamburger menu.
+ * App shell — chrome, navigation and scroll orchestration.
  *
- * - Preloader covers viewport initially
- * - When PreloaderService.done is true:
- *   1. Preloader is hidden
- *   2. Main content becomes visible with opacity transition
- *   3. Lenis is initialized (smooth scroll)
- * - IntersectionObserver-based scroll spy highlights the active nav link
- * - Mobile hamburger menu with GSAP slide-in and scroll lock
+ * Preloader gate → content visible → Lenis + scroll spy + chrome motion.
+ * All animation objects are anime.js and are reverted on destroy.
  */
 @Component({
   selector: 'app-root',
@@ -41,52 +42,47 @@ import { PreloaderService } from './services/preloader.service';
   styleUrl: './app.css',
 })
 export class App implements OnDestroy {
-  /** Currently visible section ID for nav highlight */
-  protected activeSection = 'home';
+  protected readonly navLinks: NavLink[] = [
+    { id: 'home', label: 'Inicio', index: '01' },
+    { id: 'projects', label: 'Proyectos', index: '02' },
+    { id: 'showcase', label: 'Visual', index: '03' },
+    { id: 'skills', label: 'Stack', index: '04' },
+    { id: 'contact', label: 'Contacto', index: '05' },
+  ];
 
-  /** Mobile hamburger menu open state */
-  protected mobileMenuOpen = false;
+  protected readonly activeSection = signal('home');
+  protected readonly mobileMenuOpen = signal(false);
+  protected readonly preloaderDone = signal(false);
 
-  /** Preloader completion state — gates .site-content rendering */
-  protected preloaderDone = signal(false);
+  private readonly header = viewChild.required<ElementRef<HTMLElement>>('siteHeader');
+  private readonly railFill = viewChild.required<ElementRef<HTMLElement>>('railFill');
+  private readonly menuPanel = viewChild.required<ElementRef<HTMLElement>>('menuPanel');
+  private readonly hamburgerBar1 = viewChild.required<ElementRef<HTMLElement>>('hamburgerBar1');
+  private readonly hamburgerBar2 = viewChild.required<ElementRef<HTMLElement>>('hamburgerBar2');
+  private readonly menuItems = viewChildren<ElementRef<HTMLElement>>('mobileMenuItem');
+
+  private readonly lenisService = inject(LenisService);
+  private readonly preloaderService = inject(PreloaderService);
+  private readonly ngZone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
 
   private initialized = false;
-  private safetyTimer?: ReturnType<typeof setTimeout>;
+  private readonly sectionIds = ['home', 'projects', 'showcase', 'skills', 'contact'];
+
   private pollTimer?: ReturnType<typeof setInterval>;
-  private intersectionObserver?: IntersectionObserver;
+  private safetyTimer?: ReturnType<typeof setTimeout>;
+  private scrollListener?: () => void;
+  private railAnimation?: JSAnimation;
+  private menuTimeline?: Timeline;
+  private hamburgerTimeline?: Timeline;
 
-  /** Section IDs to spy on, in visual order */
-  private readonly sectionIds = ['home', 'projects', 'skills', 'showcase', 'contact'];
-
-  // ---------------------------------------------------------------------------
-  // Mobile menu template refs
-  // ---------------------------------------------------------------------------
-
-  @ViewChild('hamburgerBar1') private hamburgerBar1!: ElementRef<HTMLElement>;
-  @ViewChild('hamburgerBar2') private hamburgerBar2!: ElementRef<HTMLElement>;
-  @ViewChild('hamburgerBar3') private hamburgerBar3!: ElementRef<HTMLElement>;
-  @ViewChild('mobileMenuPanel') private mobileMenuPanel!: ElementRef<HTMLElement>;
-  @ViewChild('mobileMenuOverlay') private mobileMenuOverlay!: ElementRef<HTMLElement>;
-  @ViewChildren('mobileMenuItem') private mobileMenuItems!: QueryList<ElementRef<HTMLElement>>;
-
-  // ---------------------------------------------------------------------------
-  // GSAP timelines
-  // ---------------------------------------------------------------------------
-
-  private hamburgerTimeline?: gsap.core.Timeline;
-  private mobileMenuTimeline?: gsap.core.Timeline;
-
-  constructor(
-    private readonly lenisService: LenisService,
-    private readonly preloaderService: PreloaderService,
-    private readonly ngZone: NgZone,
-  ) {
+  constructor() {
     afterNextRender(() => {
       if (this.initialized) return;
       this.initialized = true;
 
-      // Poll preloader completion — effect() doesn't fire reliably when
-      // PreloaderService.complete() is called from GSAP callbacks (outside NgZone).
+      // Preloader completion is signalled from an animation callback (outside
+      // Angular's zone), so poll instead of relying on effect scheduling.
       this.pollTimer = setInterval(() => {
         if (this.preloaderService.done()) {
           clearInterval(this.pollTimer);
@@ -94,42 +90,35 @@ export class App implements OnDestroy {
         }
       }, 50);
 
-      // Safety timeout: force init after 5s even if preloader never completes
       this.safetyTimer = setTimeout(() => {
         if (this.pollTimer) clearInterval(this.pollTimer);
         this.onPreloaderDone();
-      }, 5000);
+      }, 6000);
+
+      utils.set(this.menuPanel().nativeElement, { y: '-100%' });
     });
+
+    this.destroyRef.onDestroy(() => this.cleanup());
   }
 
   ngOnDestroy(): void {
-    if (this.safetyTimer) clearTimeout(this.safetyTimer);
-    if (this.pollTimer) clearInterval(this.pollTimer);
-    this.intersectionObserver?.disconnect();
-
-    // Mobile menu cleanup
-    this.killMobileMenuAnimations();
-    if (this.mobileMenuOpen) {
-      document.body.style.overflow = '';
-    }
+    this.cleanup();
   }
 
   // ---------------------------------------------------------------------------
   // Navigation
   // ---------------------------------------------------------------------------
 
-  /**
-   * Smooth-scroll to a section using Lenis when available,
-   * with native scrollIntoView fallback.
-   */
   protected scrollTo(event: Event, sectionId: string): void {
     event.preventDefault();
-    // Try Lenis smooth scroll first; fall back to native
+
     if (this.lenisService.instance) {
-      this.lenisService.scrollTo(`#${sectionId}`, { offset: -80 });
+      this.lenisService.scrollTo(`#${sectionId}`, { offset: -72 });
     } else {
       document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
     }
+
+    if (this.mobileMenuOpen()) this.closeMobileMenu();
   }
 
   // ---------------------------------------------------------------------------
@@ -137,115 +126,73 @@ export class App implements OnDestroy {
   // ---------------------------------------------------------------------------
 
   protected toggleMobileMenu(): void {
-    if (this.mobileMenuOpen) {
-      this.closeMobileMenu();
-    } else {
-      this.openMobileMenu();
-    }
+    if (this.mobileMenuOpen()) this.closeMobileMenu();
+    else this.openMobileMenu();
   }
 
   protected openMobileMenu(): void {
-    this.mobileMenuOpen = true;
-
-    // Scroll lock
+    if (this.mobileMenuOpen()) return;
+    this.mobileMenuOpen.set(true);
     document.body.style.overflow = 'hidden';
 
-    // Run GSAP outside Angular zone for performance
     this.ngZone.runOutsideAngular(() => {
       this.animateHamburger(true);
-      this.animateMobileMenu(true);
+      this.animateMenu(true);
     });
   }
 
   protected closeMobileMenu(): void {
-    this.mobileMenuOpen = false;
-
-    // Re-enable scroll
+    if (!this.mobileMenuOpen()) return;
+    this.mobileMenuOpen.set(false);
     document.body.style.overflow = '';
 
-    // Run GSAP outside Angular zone for performance
     this.ngZone.runOutsideAngular(() => {
       this.animateHamburger(false);
-      this.animateMobileMenu(false);
+      this.animateMenu(false);
     });
   }
 
-  /**
-   * Animate hamburger bars → X (open) or X → bars (close).
-   */
   private animateHamburger(open: boolean): void {
-    this.hamburgerTimeline?.kill();
-    this.hamburgerTimeline = gsap.timeline();
+    this.hamburgerTimeline?.cancel();
+    const bar1 = this.hamburgerBar1().nativeElement;
+    const bar2 = this.hamburgerBar2().nativeElement;
 
-    const bar1 = this.hamburgerBar1.nativeElement;
-    const bar2 = this.hamburgerBar2.nativeElement;
-    const bar3 = this.hamburgerBar3.nativeElement;
-
-    if (open) {
-      this.hamburgerTimeline
-        .to(bar1, { rotate: 45, y: 7, duration: 0.3, ease: 'power2.out' }, 0)
-        .to(bar2, { opacity: 0, duration: 0.2, ease: 'power2.out' }, 0)
-        .to(bar3, { rotate: -45, y: -7, duration: 0.3, ease: 'power2.out' }, 0);
-    } else {
-      this.hamburgerTimeline
-        .to(bar1, { rotate: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 0)
-        .to(bar2, { opacity: 1, duration: 0.2, ease: 'power2.out' }, 0)
-        .to(bar3, { rotate: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 0);
-    }
+    this.hamburgerTimeline = createTimeline({ defaults: { duration: 380, ease: EASE.inOut } });
+    this.hamburgerTimeline.add(
+      bar1,
+      { rotate: open ? 45 : 0, y: open ? 3.75 : 0 },
+      0,
+    );
+    this.hamburgerTimeline.add(
+      bar2,
+      { rotate: open ? -45 : 0, y: open ? -3.75 : 0 },
+      0,
+    );
   }
 
-  /**
-   * Animate mobile menu panel slide-in/out with staggered items and overlay.
-   */
-  private animateMobileMenu(open: boolean): void {
-    this.mobileMenuTimeline?.kill();
-    this.mobileMenuTimeline = gsap.timeline();
+  private animateMenu(open: boolean): void {
+    this.menuTimeline?.cancel();
 
-    const panel = this.mobileMenuPanel.nativeElement;
-    const overlayEl = this.mobileMenuOverlay.nativeElement;
-    const items = this.mobileMenuItems.toArray().map((ref) => ref.nativeElement);
+    const panel = this.menuPanel().nativeElement;
+    const items = this.menuItems().map((ref) => ref.nativeElement);
+
+    this.menuTimeline = createTimeline({ defaults: { ease: 'inOut(3)' } });
 
     if (open) {
-      // Show overlay (hidden by default), slide panel in, stagger items
-      this.mobileMenuTimeline
-        .set(overlayEl, { display: 'block' })
-        .to(overlayEl, { opacity: 1, duration: 0.3, ease: 'power2.out' }, 0)
-        .to(panel, { x: '0%', duration: 0.4, ease: 'power3.out' }, 0)
-        .fromTo(
-          items,
-          { opacity: 0, x: 30 },
-          {
-            opacity: 1,
-            x: 0,
-            stagger: 0.08,
-            duration: 0.35,
-            ease: 'power2.out',
-          },
-          0.12,
-        );
+      this.menuTimeline.add(panel, { y: ['-100%', '0%'], duration: 640 }, 0);
+      this.menuTimeline.add(
+        items,
+        { y: [30, 0], opacity: [0, 1], duration: 520, delay: stagger(70) },
+        150,
+      );
     } else {
-      // Fade items out, slide panel right, fade overlay
-      this.mobileMenuTimeline
-        .to(
-          items,
-          {
-            opacity: 0,
-            x: 20,
-            stagger: 0.04,
-            duration: 0.15,
-            ease: 'power2.in',
-          },
-          0,
-        )
-        .to(panel, { x: '100%', duration: 0.3, ease: 'power3.in' }, 0.1)
-        .to(overlayEl, { opacity: 0, duration: 0.2, ease: 'power2.out' }, 0)
-        .set(overlayEl, { display: 'none' });
+      this.menuTimeline.add(
+        items,
+        { y: [0, -18], opacity: [1, 0], duration: 260, delay: stagger(25) },
+        0,
+      );
+      this.menuTimeline.add(panel, { y: ['0%', '-100%'], duration: 540 }, 120);
     }
-  }
-
-  private killMobileMenuAnimations(): void {
-    this.hamburgerTimeline?.kill();
-    this.mobileMenuTimeline?.kill();
   }
 
   // ---------------------------------------------------------------------------
@@ -254,13 +201,11 @@ export class App implements OnDestroy {
 
   @HostListener('document:keydown.escape')
   protected onEscapePress(): void {
-    if (this.mobileMenuOpen) {
-      this.closeMobileMenu();
-    }
+    if (this.mobileMenuOpen()) this.closeMobileMenu();
   }
 
   // ---------------------------------------------------------------------------
-  // Preloader → Lenis init
+  // Preloader → chrome motion
   // ---------------------------------------------------------------------------
 
   private onPreloaderDone(): void {
@@ -269,58 +214,96 @@ export class App implements OnDestroy {
       this.safetyTimer = undefined;
     }
 
-    // Show content FIRST — always, even if Lenis fails
     this.preloaderDone.set(true);
 
-    // Init Lenis with a small delay so Angular renders the content first.
-    // Wrapped in try-catch because Lenis can throw if DOM is in unexpected state.
     setTimeout(() => {
       try {
         this.lenisService.init();
-      } catch (e) {
-        console.error('Lenis initialization failed:', e);
+      } catch (error) {
+        console.error('Lenis initialization failed:', error);
       }
 
-      ScrollTrigger.refresh();
-      this.initScrollSpy();
-    }, 150);
+      this.initChromeMotion();
+    }, 120);
   }
 
   /**
-   * Set up IntersectionObserver to track which section is visible.
-   * Updates {@link activeSection} which drives the `.active` CSS class
-   * on nav links via [class.active].
+   * Scroll progress rail + header condensation.
+   * Runs outside Angular because both are pure DOM state.
    */
-  private initScrollSpy(): void {
-    const sections = this.sectionIds
-      .map((id) => document.getElementById(id))
-      .filter(Boolean) as HTMLElement[];
+  private initChromeMotion(): void {
+    const main = document.getElementById('main-content');
+    if (!main) return;
 
-    if (!sections.length) return;
+    this.ngZone.runOutsideAngular(() => {
+      this.railAnimation = animate(this.railFill().nativeElement, {
+        scaleY: [0, 1],
+        ease: 'linear',
+        autoplay: onScroll({
+          target: main,
+          enter: 'top top',
+          leave: 'bottom bottom',
+          sync: true,
+        }),
+      });
 
-    this.intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        // Find the entry with the highest intersection ratio
-        let maxRatio = 0;
-        let maxId = this.activeSection;
+      const header = this.header().nativeElement;
+      const sections = this.sectionIds
+        .map((id) => document.getElementById(id))
+        .filter(Boolean) as HTMLElement[];
 
-        for (const entry of entries) {
-          if (entry.intersectionRatio > maxRatio) {
-            maxRatio = entry.intersectionRatio;
-            maxId = entry.target.id;
+      let ticking = false;
+
+      const syncChrome = (): void => {
+        const scrollTop = window.scrollY;
+        header.classList.toggle('is-scrolled', scrollTop > 24);
+
+        // Active section = last section whose top crossed the nav band.
+        const probe = scrollTop + 140;
+        let current = sections[0]?.id ?? this.activeSection();
+        let closestTop = Number.NEGATIVE_INFINITY;
+        for (const section of sections) {
+          const top = section.getBoundingClientRect().top + scrollTop;
+          if (top <= probe && top > closestTop) {
+            closestTop = top;
+            current = section.id;
           }
         }
 
-        if (maxRatio > 0) {
-          this.activeSection = maxId;
+        if (current !== this.activeSection()) {
+          this.activeSection.set(current);
         }
-      },
-      {
-        rootMargin: '-80px 0px -40% 0px',
-        threshold: [0.3, 0.5, 0.7],
-      },
-    );
 
-    sections.forEach((section) => this.intersectionObserver!.observe(section));
+        ticking = false;
+      };
+
+      const onScrollHandler = (): void => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(syncChrome);
+      };
+
+      window.addEventListener('scroll', onScrollHandler, { passive: true });
+      syncChrome();
+      this.scrollListener = () => window.removeEventListener('scroll', onScrollHandler);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cleanup
+  // ---------------------------------------------------------------------------
+
+  private cleanup(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    if (this.safetyTimer) clearTimeout(this.safetyTimer);
+
+    this.railAnimation?.revert();
+    this.menuTimeline?.revert();
+    this.hamburgerTimeline?.revert();
+    this.scrollListener?.();
+
+    if (typeof document !== 'undefined' && this.mobileMenuOpen()) {
+      document.body.style.overflow = '';
+    }
   }
 }

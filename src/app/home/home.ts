@@ -1,298 +1,230 @@
 import {
   Component,
-  OnDestroy,
+  DestroyRef,
   ElementRef,
-  ViewChild,
-  ViewChildren,
-  QueryList,
+  OnDestroy,
   afterNextRender,
+  inject,
+  viewChild,
+  viewChildren,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { gsap } from 'gsap';
+import {
+  animate,
+  createScope,
+  createTimeline,
+  onScroll,
+  scrambleText,
+  stagger,
+  utils,
+  waapi,
+  type Scope,
+} from 'animejs';
 import { PreloaderService } from '../services/preloader.service';
 import { LenisService } from '../services/lenis.service';
+import { AnimationConfigService } from '../services/animation-config.service';
+import { EASE, magnetic } from '../motion';
 
 /**
- * Home (Hero) component — refactored with @ViewChild instead of global CSS
- * selectors, choreographed GSAP timeline, and magnetic button effect.
+ * Home — editorial hero with an anime.js choreography released by the preloader.
  *
- * Animation sequence (triggered by PreloaderService.done signal):
- *   1. h1 title — line-level stagger (two lines)
- *   2. h2 subtitle — character-level staggered reveal
- *   3. p description — fade + slide up
- *   4. CTA buttons — staggered reveal
- *   5. Background blobs — slow rotation animation
- *   6. Avatar — subtle float animation
- *
- * Magnet buttons on CTA:
- *   - On mousemove: button follows cursor (×0.3 factor)
- *   - On mouseleave: snaps back with elastic ease
- *   - Disabled on touch devices
+ * Sequence: availability label scramble → masked title lines → subtitle and
+ * description → CTAs → meta row. Ambient layers (grid glow) loop forever and
+ * the grid drifts with scroll progress.
  */
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home implements OnDestroy {
-  // ─── View Refs ─────────────────────────────────────────────────────
+  private readonly hero = viewChild.required<ElementRef<HTMLElement>>('hero');
+  private readonly gridLayer = viewChild.required<ElementRef<HTMLElement>>('gridLayer');
+  private readonly glowLayer = viewChild.required<ElementRef<HTMLElement>>('glowLayer');
+  private readonly eyebrowText = viewChild.required<ElementRef<HTMLElement>>('eyebrowText');
+  private readonly titleLine1 = viewChild.required<ElementRef<HTMLElement>>('titleLine1');
+  private readonly titleLine2 = viewChild.required<ElementRef<HTMLElement>>('titleLine2');
+  private readonly heroSub = viewChild.required<ElementRef<HTMLElement>>('heroSub');
+  private readonly heroDesc = viewChild.required<ElementRef<HTMLElement>>('heroDesc');
+  private readonly heroActions = viewChild.required<ElementRef<HTMLElement>>('heroActions');
+  private readonly heroMeta = viewChild.required<ElementRef<HTMLElement>>('heroMeta');
+  private readonly marqueeTrack = viewChild.required<ElementRef<HTMLElement>>('marqueeTrack');
+  private readonly actionButtons = viewChildren<ElementRef<HTMLElement>>('magnetBtn');
 
-  @ViewChild('heroTitle') heroTitle!: ElementRef<HTMLHeadingElement>;
-  @ViewChild('heroSubtitle') heroSubtitle!: ElementRef<HTMLHeadingElement>;
-  @ViewChild('heroDescription') heroDescription!: ElementRef<HTMLParagraphElement>;
-  @ViewChild('ctaGroup') ctaGroup!: ElementRef<HTMLDivElement>;
-  @ViewChildren('ctaBtn') ctaButtons!: QueryList<ElementRef<HTMLAnchorElement>>;
-  @ViewChild('avatarRef') avatarRef!: ElementRef<HTMLDivElement>;
-  @ViewChild('blob1') blob1!: ElementRef<HTMLDivElement>;
-  @ViewChild('blob2') blob2!: ElementRef<HTMLDivElement>;
-  @ViewChild('blob3') blob3!: ElementRef<HTMLDivElement>;
+  private readonly preloaderService = inject(PreloaderService);
+  private readonly lenisService = inject(LenisService);
+  private readonly animationConfig = inject(AnimationConfigService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // ─── State ─────────────────────────────────────────────────────────
-
-  private isTouchDevice = false; // set in afterNextRender
+  private pollTimer?: ReturnType<typeof setInterval>;
   private heroStarted = false;
+  private scope?: Scope;
+  private magneticCleanups: Array<() => void> = [];
 
-  // GSAP instances for cleanup
-  private subtitleTween?: gsap.core.Tween;
-  private descriptionTween?: gsap.core.Tween;
-  private ctaTweens: gsap.core.Tween[] = [];
-  private blobRotationTween?: gsap.core.Tween;
-  private avatarFloatTween?: gsap.core.Tween;
-  private magneticTweens: gsap.core.Tween[] = [];
-  private readonly magneticCleanups: Array<() => void> = [];
-  private preloaderSub?: ReturnType<typeof setTimeout>;
-
-  constructor(
-    private readonly preloaderService: PreloaderService,
-    private readonly lenisService: LenisService,
-  ) {
+  constructor() {
     afterNextRender(() => {
-      this.isTouchDevice = 'ontouchstart' in window;
-
-      // Wait for preloader completion signal
-      this.preloaderSub = setTimeout(() => this.checkPreloader(), 100);
+      if (this.animationConfig.reducedMotion()) {
+        this.revealStaticHero();
+      }
+      this.pollTimer = setInterval(() => this.checkPreloader(), 60);
     });
+
+    this.destroyRef.onDestroy(() => this.teardown());
   }
 
   ngOnDestroy(): void {
-    // Kill all GSAP instances
-    this.subtitleTween?.kill();
-    this.descriptionTween?.kill();
-    this.ctaTweens.forEach((t) => t.kill());
-    this.blobRotationTween?.kill();
-    this.avatarFloatTween?.kill();
-    this.magneticTweens.forEach((t) => t.kill());
-
-    // Remove magnetic event listeners
-    this.magneticCleanups.forEach((cleanup) => cleanup());
-
-    // Clear timers
-    if (this.preloaderSub) clearTimeout(this.preloaderSub);
+    this.teardown();
   }
 
-  // ─── Public ───────────────────────────────────────────────────────
-
+  /** Smooth-scroll helper used by the hero CTAs. */
   scrollToSection(sectionId: string): void {
-    // Use Lenis smooth scroll when available, fall back to native
     if (this.lenisService.instance) {
-      this.lenisService.scrollTo(`#${sectionId}`, { offset: -80 });
+      this.lenisService.scrollTo(`#${sectionId}`, { offset: -72 });
     } else {
       document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
     }
   }
 
-  // ─── Animation Orchestration ──────────────────────────────────────
+  // ─── Gate ──────────────────────────────────────────────────────────────
 
-  /**
-   * Polls PreloaderService.done() signal. Once true, starts the full
-   * hero animation sequence. Uses rAF-based polling to avoid
-   * tight-loop checking.
-   */
   private checkPreloader(): void {
     if (this.preloaderService.done()) {
-      this.triggerHeroAnimation();
-    } else {
-      // Check again on next frame instead of tight-looping
-      this.preloaderSub = setTimeout(() => this.checkPreloader(), 50);
+      if (this.pollTimer) clearInterval(this.pollTimer);
+      this.startHero();
+      return;
     }
   }
 
-  private triggerHeroAnimation(): void {
+  /**
+   * Last-resort static reveal: if the gate never opens, content is visible.
+   */
+  private revealStaticHero(): void {
+    utils.set(
+      [
+        this.eyebrowText().nativeElement,
+        this.titleLine1().nativeElement,
+        this.titleLine2().nativeElement,
+        this.heroSub().nativeElement,
+        this.heroDesc().nativeElement,
+        this.heroActions().nativeElement,
+        this.heroMeta().nativeElement,
+      ],
+      { opacity: 1, y: 0 },
+    );
+  }
+
+  // ─── Choreography ──────────────────────────────────────────────────────
+
+  private startHero(): void {
     if (this.heroStarted) return;
     this.heroStarted = true;
 
-    // Small delay to let the preloader fade-out transition settle
     requestAnimationFrame(() => {
-      this.animateTitle();
-      this.animateSubtitle();
-      this.animateDescription();
-      this.animateCtaButtons();
-      this.animateBlobs();
-      this.animateAvatar();
-      this.initMagneticButtons();
-    });
-  }
-
-  // ─── Title (h1) — line stagger ────────────────────────────────────
-
-  private animateTitle(): void {
-    const children = this.heroTitle.nativeElement.children;
-    if (!children.length) return;
-
-    // Use set + to instead of from for robustness with SSR hydration
-    gsap.set(children, { y: 50, opacity: 0 });
-    gsap.to(children, {
-      y: 0,
-      opacity: 1,
-      stagger: 0.15,
-      duration: 0.8,
-      ease: 'power3.out',
-    });
-  }
-
-  // ─── Subtitle (h2) — character stagger ────────────────────────────
-
-  private animateSubtitle(): void {
-    const el = this.heroSubtitle.nativeElement;
-    const text = el.textContent || '';
-    el.innerHTML = '';
-
-    // Wrap each character in a span
-    for (const char of text) {
-      const span = document.createElement('span');
-      span.textContent = char === ' ' ? '\u00A0' : char;
-      span.style.display = 'inline-block';
-      el.appendChild(span);
-    }
-
-    // Use set + to instead of from for robustness with SSR hydration
-    gsap.set(el.children, { opacity: 0, y: 20, rotateX: -90 });
-    this.subtitleTween = gsap.to(el.children, {
-      opacity: 1,
-      y: 0,
-      rotateX: 0,
-      stagger: 0.02,
-      duration: 0.6,
-      ease: 'back.out(1.7)',
-      delay: 0.15,
-    });
-  }
-
-  // ─── Description (p) — fade + slide up ────────────────────────────
-
-  private animateDescription(): void {
-    // Use set + to instead of from for robustness with SSR hydration
-    gsap.set(this.heroDescription.nativeElement, { y: 20, opacity: 0 });
-    this.descriptionTween = gsap.to(this.heroDescription.nativeElement, {
-      y: 0,
-      opacity: 1,
-      duration: 0.8,
-      ease: 'power3.out',
-      delay: 0.35,
-    });
-  }
-
-  // ─── CTA Buttons — staggered reveal ───────────────────────────────
-
-  private animateCtaButtons(): void {
-    this.ctaButtons.forEach((btn, i) => {
-      // Use set + to instead of from for robustness with SSR hydration
-      gsap.set(btn.nativeElement, { y: 30, opacity: 0 });
-      const tween = gsap.to(btn.nativeElement, {
-        y: 0,
-        opacity: 1,
-        duration: 0.6,
-        ease: 'power3.out',
-        delay: 0.55 + i * 0.15,
+      this.scope = createScope({
+        root: this.hero().nativeElement,
+        defaults: { ease: EASE.outLong },
+        mediaQueries: { reduce: '(prefers-reduced-motion: reduce)' },
       });
-      this.ctaTweens.push(tween);
-    });
-  }
 
-  // ─── Background Blobs — slow rotation / float ─────────────────────
+      this.scope.add((self) => {
+        if (self?.matches['reduce']) {
+          this.revealStaticHero();
+          return;
+        }
 
-  private animateBlobs(): void {
-    [this.blob1, this.blob2, this.blob3].forEach((blob, i) => {
-      if (!blob) return;
-
-      const dir = i % 2 === 0 ? 1 : -1;
-      this.blobRotationTween = gsap.to(blob.nativeElement, {
-        rotation: dir * 15,
-        x: dir * 10,
-        y: -10,
-        duration: 4 + i,
-        yoyo: true,
-        repeat: -1,
-        ease: 'sine.inOut',
-        delay: i * 0.5,
+        this.animateEntrance();
+        this.animateAmbientLayers();
+        this.animateMarquee();
+        this.initMagneticButtons();
       });
     });
   }
 
-  // ─── Avatar — subtle float ────────────────────────────────────────
+  private animateEntrance(): void {
+    const lines = [this.titleLine1().nativeElement, this.titleLine2().nativeElement];
+    const sub = this.heroSub().nativeElement;
+    const desc = this.heroDesc().nativeElement;
+    const actions = this.heroActions().nativeElement;
+    const meta = this.heroMeta().nativeElement;
+    const eyebrow = this.eyebrowText().nativeElement;
 
-  private animateAvatar(): void {
-    if (!this.avatarRef) return;
+    utils.set(lines, { y: '112%', opacity: 0 });
+    utils.set([sub, desc, actions, meta], { opacity: 0, y: 26 });
+    utils.set(eyebrow, { opacity: 0 });
 
-    this.avatarFloatTween = gsap.to(this.avatarRef.nativeElement, {
-      y: -6,
-      duration: 3,
-      yoyo: true,
-      repeat: -1,
-      ease: 'sine.inOut',
-      delay: 1,
+    const timeline = createTimeline({ defaults: { duration: 900, ease: EASE.outLong } });
+
+    timeline.add(eyebrow, { opacity: [0, 1], duration: 400 }, 0);
+    timeline.add(
+      eyebrow,
+      {
+        innerHTML: scrambleText({
+          text: 'Disponible para nuevos proyectos',
+          chars: 'lowercase',
+          duration: 1100,
+          revealRate: 45,
+          settleDuration: 220,
+        }),
+      },
+      60,
+    );
+
+    timeline.add(
+      lines,
+      { y: ['112%', '0%'], opacity: [0, 1], duration: 1150, delay: stagger(120) },
+      120,
+    );
+
+    timeline.add([sub, desc], { opacity: [0, 1], y: [26, 0], delay: stagger(90) }, 460);
+    timeline.add(actions, { opacity: [0, 1], y: [26, 0], duration: 780 }, 660);
+    timeline.add(meta, { opacity: [0, 1], y: [26, 0], duration: 780 }, 800);
+  }
+
+  private animateAmbientLayers(): void {
+    const glow = this.glowLayer().nativeElement;
+    const grid = this.gridLayer().nativeElement;
+    const hero = this.hero().nativeElement;
+
+    animate(glow, {
+      scale: [1, 1.14],
+      opacity: [0.5, 0.9],
+      duration: 7200,
+      loop: true,
+      alternate: true,
+      ease: 'inOut(2)',
+    });
+
+    animate(grid, {
+      y: [0, 96],
+      ease: 'linear',
+      autoplay: onScroll({
+        target: hero,
+        enter: 'top top',
+        leave: 'bottom top',
+        sync: true,
+      }),
     });
   }
 
-  // ─── Magnetic Button Effect ───────────────────────────────────────
+  private animateMarquee(): void {
+    waapi.animate(this.marqueeTrack().nativeElement, {
+      x: ['0%', '-50%'],
+      duration: 28000,
+      loop: true,
+      ease: 'linear',
+    });
+  }
 
   private initMagneticButtons(): void {
-    if (this.isTouchDevice) return;
-
-    this.ctaButtons.forEach((btnRef) => {
-      this.applyMagneticEffect(btnRef.nativeElement);
-    });
+    this.magneticCleanups = this.actionButtons().map((ref) => magnetic(ref.nativeElement, 0.22));
   }
 
-  private applyMagneticEffect(btn: HTMLAnchorElement): void {
-    // quickTo is the most performant approach for mouse-follow
-    const xTo = gsap.quickTo(btn, 'x', {
-      duration: 0.3,
-      ease: 'power2.out',
-    });
-    const yTo = gsap.quickTo(btn, 'y', {
-      duration: 0.3,
-      ease: 'power2.out',
-    });
-
-    const onMove = (e: MouseEvent) => {
-      const rect = btn.getBoundingClientRect();
-      const x = (e.clientX - rect.left - rect.width / 2) * 0.3;
-      const y = (e.clientY - rect.top - rect.height / 2) * 0.3;
-      xTo(x);
-      yTo(y);
-    };
-
-    const onLeave = () => {
-      const snapBack = gsap.to(btn, {
-        x: 0,
-        y: 0,
-        duration: 0.5,
-        ease: 'elastic.out(1, 0.3)',
-      });
-      this.magneticTweens.push(snapBack);
-    };
-
-    btn.addEventListener('mousemove', onMove);
-    btn.addEventListener('mouseleave', onLeave);
-
-    // Store cleanup
-    this.magneticCleanups.push(() => {
-      btn.removeEventListener('mousemove', onMove);
-      btn.removeEventListener('mouseleave', onLeave);
-    });
+  private teardown(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.magneticCleanups.forEach((cleanup) => cleanup());
+    this.magneticCleanups = [];
+    this.scope?.revert();
+    this.scope = undefined;
   }
 }

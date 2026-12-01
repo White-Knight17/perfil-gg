@@ -1,24 +1,16 @@
-import {
-  Directive,
-  ElementRef,
-  inject,
-  input,
-  OnDestroy,
-  afterNextRender,
-} from '@angular/core';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Directive, ElementRef, inject, input, OnDestroy, afterNextRender } from '@angular/core';
+import { animate, onScroll, utils, type JSAnimation } from 'animejs';
 import { AnimationConfigService } from '../services/animation-config.service';
+import { EASE } from '../motion';
+
+export type RevealDirection = 'up' | 'down' | 'left' | 'right';
 
 /**
- * ScrollRevealDirective — animates element opacity and translation
- * when it scrolls into the viewport.
+ * ScrollRevealDirective — fades and translates the host when it enters the
+ * viewport, driven by anime.js `onScroll`.
  *
- * Usage:
  * ```html
- * <div appScrollReveal direction="left" [delay]="0.2" [duration]="1">
- *   Content fades in from the left
- * </div>
+ * <div appScrollReveal direction="left" [delay]="120">...</div>
  * ```
  */
 @Directive({
@@ -26,61 +18,56 @@ import { AnimationConfigService } from '../services/animation-config.service';
   standalone: true,
 })
 export class ScrollRevealDirective implements OnDestroy {
-  private readonly el = inject(ElementRef);
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly animationConfig = inject(AnimationConfigService);
 
   /** Direction from which the element enters */
-  readonly direction = input<'up' | 'down' | 'left' | 'right'>('up');
+  readonly direction = input<RevealDirection>('up');
 
-  /** Delay before the animation starts (seconds) */
+  /** Delay before the reveal starts (milliseconds) */
   readonly delay = input(0);
 
-  /** Duration of the reveal animation (seconds) */
-  readonly duration = input(0.8);
+  /** Reveal duration (milliseconds) */
+  readonly duration = input(780);
 
-  /** Distance the element travels (pixels) */
-  readonly distance = input(50);
+  /** Travel distance (pixels) */
+  readonly distance = input(40);
 
-  private animation?: gsap.core.Tween;
-  private scrollTriggerInstance?: ScrollTrigger;
+  private animation?: JSAnimation;
 
   constructor() {
     afterNextRender(() => {
-      if (this.animationConfig.reducedMotion()) return;
+      const node = this.el.nativeElement;
+      const distance = this.distance();
 
-    const transforms: Record<string, { x?: number; y?: number }> = {
-      up: { y: this.distance() },
-      down: { y: -this.distance() },
-      left: { x: this.distance() },
-      right: { x: -this.distance() },
-    };
+      if (this.animationConfig.reducedMotion()) {
+        utils.set(node, { opacity: 1, x: 0, y: 0 });
+        return;
+      }
 
-    // Use set + to instead of from for robustness with SSR hydration
-    gsap.set(this.el.nativeElement, { ...transforms[this.direction()], opacity: 0 });
+      const from: Record<RevealDirection, { x: number; y: number }> = {
+        up: { x: 0, y: distance },
+        down: { x: 0, y: -distance },
+        left: { x: distance, y: 0 },
+        right: { x: -distance, y: 0 },
+      };
+      const start = from[this.direction()];
 
-    this.animation = gsap.to(this.el.nativeElement, {
-      ...transforms[this.direction()],
-      x: 0,
-      y: 0,
-      opacity: 1,
-      duration: this.duration(),
-      delay: this.delay(),
-      ease: 'power3.out',
-      scrollTrigger: {
-        trigger: this.el.nativeElement,
-        start: 'top 85%',
-        end: 'top 30%',
-        toggleActions: 'play none none reverse',
-        scroller: document.body, // Required: Lenis uses body as scroller proxy
-      },
-    });
+      utils.set(node, { opacity: 0, x: start.x, y: start.y });
 
-    this.scrollTriggerInstance = this.animation.scrollTrigger as ScrollTrigger;
+      this.animation = animate(node, {
+        opacity: [0, 1],
+        x: [start.x, 0],
+        y: [start.y, 0],
+        duration: this.duration(),
+        delay: this.delay(),
+        ease: EASE.out,
+        autoplay: onScroll({ target: node, enter: 'bottom-=8% top' }),
+      });
     });
   }
 
   ngOnDestroy(): void {
-    this.animation?.kill();
-    this.scrollTriggerInstance?.kill();
+    this.animation?.revert();
   }
 }

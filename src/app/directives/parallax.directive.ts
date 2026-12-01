@@ -1,28 +1,12 @@
-import {
-  Directive,
-  ElementRef,
-  inject,
-  input,
-  OnDestroy,
-  NgZone,
-  afterNextRender,
-} from '@angular/core';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Directive, ElementRef, inject, input, OnDestroy, afterNextRender } from '@angular/core';
+import { animate, onScroll, type JSAnimation } from 'animejs';
 import { AnimationConfigService } from '../services/animation-config.service';
 
 /**
- * ParallaxDirective — smooth parallax scrolling effect using GSAP
- * ScrollTrigger with scrub.
+ * ParallaxDirective — scroll-linked parallax with anime.js `onScroll`.
  *
- * Runs entirely outside Angular zone for performance.
- *
- * Usage:
  * ```html
- * <section class="relative h-[600px] overflow-hidden">
- *   <img appParallax [speed]="0.3" direction="up" src="bg.jpg"
- *        class="absolute inset-0 object-cover" />
- * </section>
+ * <div appParallax [speed]="0.3" direction="up"></div>
  * ```
  */
 @Directive({
@@ -30,48 +14,39 @@ import { AnimationConfigService } from '../services/animation-config.service';
   standalone: true,
 })
 export class ParallaxDirective implements OnDestroy {
-  private readonly el = inject(ElementRef);
-  private readonly ngZone = inject(NgZone);
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly animationConfig = inject(AnimationConfigService);
 
-  /** Parallax speed multiplier (0 = static, negative = opposite direction) */
+  /** Travel multiplier (0 = static, negative = opposite direction) */
   readonly speed = input(0.3);
 
-  /** Direction of parallax movement */
+  /** Direction of travel while scrolling */
   readonly direction = input<'up' | 'down'>('up');
 
-  private animation?: gsap.core.Tween;
+  private animation?: JSAnimation;
 
   constructor() {
     afterNextRender(() => {
       if (this.animationConfig.reducedMotion()) return;
 
-      this.ngZone.runOutsideAngular(() => {
-        const yValue =
-          this.direction() === 'up'
-            ? this.speed() * 100
-            : -(this.speed() * 100);
+      const node = this.el.nativeElement;
+      const signed = this.direction() === 'up' ? 1 : -1;
+      const distance = signed * this.speed() * 120;
 
-        this.animation = gsap.fromTo(
-          this.el.nativeElement,
-          { y: 0 },
-          {
-            y: yValue,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: this.el.nativeElement,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: true,
-              scroller: document.body,
-            },
-          },
-        );
+      this.animation = animate(node, {
+        y: [0, distance],
+        ease: 'linear',
+        autoplay: onScroll({
+          target: node,
+          enter: 'top bottom',
+          leave: 'bottom top',
+          sync: true,
+        }),
       });
     });
   }
 
   ngOnDestroy(): void {
-    this.animation?.kill();
+    this.animation?.revert();
   }
 }

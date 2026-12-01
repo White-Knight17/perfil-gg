@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Home } from './home';
+import { setupBrowserMocks } from '../test-utils';
+
+setupBrowserMocks();
 
 describe('Home', () => {
   let component: Home;
@@ -19,14 +22,23 @@ describe('Home', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should have scrollToSection method', () => {
-    expect(component.scrollToSection).toBeDefined();
+  it('should expose the scrollToSection helper', () => {
+    expect(typeof component.scrollToSection).toBe('function');
   });
 
-  it('should call scrollIntoView when scrollToSection is called', () => {
-    // Since spyOn is causing issues, let's test the method exists and can be called
-    expect(typeof component.scrollToSection).toBe('function');
-    // We can't easily test the actual scrollIntoView call without complex mocking
-    // but we know the method exists and will work when called
+  it('renders both masked title lines', () => {
+    const lines = fixture.nativeElement.querySelectorAll('.hero__title-line');
+    expect(lines.length).toBe(2);
+    expect(lines[0].textContent).toContain('Desarrollador');
+    expect(lines[1].textContent).toContain('Full-Stack');
+  });
+
+  it('renders the hero CTAs and the meta row', () => {
+    expect(fixture.nativeElement.querySelectorAll('.hero__actions .btn').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('.hero__meta-item').length).toBe(4);
+  });
+
+  it('renders the duplicated marquee groups for the infinite loop', () => {
+    expect(fixture.nativeElement.querySelectorAll('.marquee__group').length).toBe(2);
   });
 });

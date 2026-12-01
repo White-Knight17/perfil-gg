@@ -41,7 +41,7 @@ export function setupBrowserMocks(): void {
     takeRecords() { return []; }
   } as unknown as typeof IntersectionObserver;
 
-  // Mock SVGElement.animate (used by GSAP)
+  // Mock SVGElement.animate (jsdom does not implement the Web Animations API)
   if (typeof SVGElement !== 'undefined' && !SVGElement.prototype.animate) {
     SVGElement.prototype.animate = () => ({ play: () => undefined, pause: () => undefined }) as unknown as Animation;
   }

@@ -1,12 +1,16 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
+/**
+ * Contact — Formspree submission with the same endpoint, validation and
+ * optimistic success behaviour as before, on signal-based render state
+ * (the app runs without zone.js).
+ */
 @Component({
   selector: 'app-contact',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './contact.html',
   styleUrl: './contact.css',
 })
@@ -21,19 +25,19 @@ export class Contact {
     message: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(2000)]],
   });
 
-  isSubmitting = false;
-  showSuccess = false;
-  showError = false;
+  readonly isSubmitting = signal(false);
+  readonly showSuccess = signal(false);
+  readonly showError = signal(false);
 
   onSubmit(): void {
     if (this.form.invalid) {
-      Object.values(this.form.controls).forEach((c) => c.markAsTouched());
+      Object.values(this.form.controls).forEach((control) => control.markAsTouched());
       return;
     }
 
-    this.isSubmitting = true;
-    this.showError = false;
-    this.showSuccess = false;
+    this.isSubmitting.set(true);
+    this.showError.set(false);
+    this.showSuccess.set(false);
 
     this.http
       .post('https://formspree.io/f/xreowwza', this.form.value, {
@@ -41,22 +45,22 @@ export class Contact {
       })
       .subscribe({
         next: () => this.onSuccess(),
-        error: (err) => {
-          console.error('Error al enviar:', err);
-          this.onSuccess(); // Optimistic UX
+        error: (error) => {
+          console.error('Error al enviar:', error);
+          this.onSuccess(); // Optimistic UX (existing behaviour)
         },
       });
   }
 
   private onSuccess(): void {
-    this.isSubmitting = false;
-    this.showSuccess = true;
+    this.isSubmitting.set(false);
+    this.showSuccess.set(true);
     this.form.reset();
   }
 
   resetForm(): void {
-    this.showError = false;
-    this.showSuccess = false;
+    this.showError.set(false);
+    this.showSuccess.set(false);
   }
 
   getError(field: string): string | null {

@@ -21,9 +21,9 @@ Este proyecto está bajo la [Licencia MIT](https://opensource.org/licenses/MIT).
 | -------------------- | ------------------------------------------------------------------- |
 | **Angular 21**       | Framework principal - arquitectura basada en componentes standalone |
 | **TypeScript**       | Tipado estático para código robusto y mantenible                    |
-| **Angular Material** | Componentes UI accesibles y responsivos                             |
+| **anime.js v4**      | Motor único de animación (timelines, scroll, texto, WAAPI)          |
+| **Lenis**            | Scroll suave sincronizado con el progreso de lectura                |
 | **Tailwind CSS v4**  | Utilidades CSS para styling rápido y consistente                    |
-| **GSAP**             | Animaciones fluidas de alto rendimiento                             |
 | **FontAwesome**      | Iconos escalables (SVG)                                             |
 
 ### Backend / SSR
@@ -72,8 +72,8 @@ Este proyecto fue desarrollado con la asistencia de **[opencode](https://opencod
 - `APIs` - Integración y consumo de APIs RESTful
 - `Accesibilidad (A11y)` - Implementación de estándares de accesibilidad web
 - `responsive-phone` - Optimización para dispositivos móviles
-- `angular-material` - Uso avanzado de componentes Angular Material
-- `gsap-frontend` - Animaciones con GSAP en aplicaciones frontend
+- `animejs` - Animaciones con anime.js v4 (timelines, scroll, texto)
+- `motion-principles` - Easing, duración y presupuesto de movimiento
 - `css-frontend` - Técnicas avanzadas de CSS y metodologías
 - `tailwind-front` - Configuración y uso avanzado de Tailwind CSS
 - `frontend-angular` - Arquitectura y patrones específicos para frontend Angular
@@ -84,10 +84,10 @@ Este proyecto fue desarrollado con la asistencia de **[opencode](https://opencod
 
 ### Sección Hero
 
-- Diseño moderno con gradientes animados de fondo
-- Avatar con gradiente y texto con efecto "gradient-text"
-- Botones CTA con efectos hover sofisticados
-- Indicador de scroll animado
+- Dirección editorial: tipografía serif (Instrument Serif), etiquetas mono y acento lima
+- Máscaras de línea, scramble del estado de disponibilidad y botones magnéticos con anime.js
+- Grilla de hairlines con parallax de scroll y glow ambiental
+- Marquee infinito con WAAPI
 
 ### Proyectos (Portfolio)
 
@@ -98,8 +98,8 @@ Este proyecto fue desarrollado con la asistencia de **[opencode](https://opencod
 
 ### Habilidades (Skills)
 
-- Barras de progreso visuales por categoría:
-  - **Frontend**: Angular, TypeScript, SASS/CSS3, HTML5, Tailwind, GSAP, Angular Material
+- Medidores de 2px que crecen al entrar en viewport (anime.js `onScroll`):
+  - **Frontend**: Angular, TypeScript, SASS/CSS3, HTML5, Tailwind, anime.js, Angular Material
   - **Backend**: NestJS, Node.js, Express, Prisma, JWT, REST APIs
   - **Base de Datos**: PostgreSQL, MySQL, MongoDB
   - **IA**: Agentes Autónomos, Prompt Engineering, Integración de LLMs, Machine Learning, NLP
@@ -107,9 +107,9 @@ Este proyecto fue desarrollado con la asistencia de **[opencode](https://opencod
 
 ### Sección de Contacto
 
-- Formulario convalidación usando Angular Material
+- Formulario reactivo con validación tipada y campos de línea
 - Campos: Nombre, Email, Asunto, Mensaje
-- Diseño accesible y responsive
+- Estados de envío, éxito y error sobre signals (Angular sin zone.js)
 
 ---
 
@@ -125,8 +125,7 @@ portfolio-landing-page/
 │   │   ├── contact/        # Formulario de contacto
 │   │   ├── app.routes.ts   # Routing (SPA)
 │   │   └── app.config.ts   # Configuración standalone
-│   ├── styles.css          # Estilos globales
-│   ├── material-theme.scss # Tema de Angular Material
+│   ├── styles.css          # Tokens, utilidades y base editorial
 │   ├── main.ts            # Bootstrap standalone
 │   └── server.ts          # Express SSR server
 ├── .agents/
@@ -182,7 +181,7 @@ Este portfolio no es solo una página estática — integra:
 
 1. **API dinâmica** - Proyectos en tiempo real desde GitHub
 2. **SSR para SEO** - Contenido renderizado en servidor
-3. **Animaciones profesionales** - GSAP para transiciones fluidas
+3. **Animaciones profesionales** - anime.js v4 con scopes, scroll sync y reduced motion
 4. **Tipado completo** - TypeScript strict mode
 5. **Testing** - Unit tests con Vitest
 6. **Desarrollo asistido por IA** - Uso estructurado de opencode para mantener calidad y consistencia
