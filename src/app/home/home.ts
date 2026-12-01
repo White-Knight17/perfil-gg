@@ -14,6 +14,7 @@ import {
   createTimeline,
   onScroll,
   scrambleText,
+  splitText,
   stagger,
   utils,
   waapi,
@@ -45,10 +46,13 @@ export class Home implements OnDestroy {
   private readonly eyebrowText = viewChild.required<ElementRef<HTMLElement>>('eyebrowText');
   private readonly titleLine1 = viewChild.required<ElementRef<HTMLElement>>('titleLine1');
   private readonly titleLine2 = viewChild.required<ElementRef<HTMLElement>>('titleLine2');
+  private readonly titleCaret = viewChild.required<ElementRef<HTMLElement>>('titleCaret');
   private readonly heroSub = viewChild.required<ElementRef<HTMLElement>>('heroSub');
   private readonly heroDesc = viewChild.required<ElementRef<HTMLElement>>('heroDesc');
   private readonly heroActions = viewChild.required<ElementRef<HTMLElement>>('heroActions');
   private readonly heroMeta = viewChild.required<ElementRef<HTMLElement>>('heroMeta');
+  private readonly portrait = viewChild.required<ElementRef<HTMLElement>>('portrait');
+  private readonly portraitImg = viewChild.required<ElementRef<HTMLImageElement>>('portraitImg');
   private readonly marqueeTrack = viewChild.required<ElementRef<HTMLElement>>('marqueeTrack');
   private readonly actionButtons = viewChildren<ElementRef<HTMLElement>>('magnetBtn');
 
@@ -109,8 +113,9 @@ export class Home implements OnDestroy {
         this.heroDesc().nativeElement,
         this.heroActions().nativeElement,
         this.heroMeta().nativeElement,
+        this.portrait().nativeElement,
       ],
-      { opacity: 1, y: 0 },
+      { opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)' },
     );
   }
 
@@ -142,19 +147,52 @@ export class Home implements OnDestroy {
   }
 
   private animateEntrance(): void {
-    const lines = [this.titleLine1().nativeElement, this.titleLine2().nativeElement];
+    const line1 = this.titleLine1().nativeElement;
+    const line2 = this.titleLine2().nativeElement;
     const sub = this.heroSub().nativeElement;
     const desc = this.heroDesc().nativeElement;
     const actions = this.heroActions().nativeElement;
     const meta = this.heroMeta().nativeElement;
     const eyebrow = this.eyebrowText().nativeElement;
+    const portrait = this.portrait().nativeElement;
+    const caret = this.titleCaret().nativeElement;
 
-    utils.set(lines, { y: '112%', opacity: 0 });
+    // Split both headline lines so the "D" can drop on its own, the rest of
+    // the word can ride a traveling wave and "Full-Stack" can be typed.
+    const firstLine = splitText(line1, { words: false, chars: true, accessible: true });
+    const secondLine = splitText(line2, { words: false, chars: true, accessible: true });
+
+    const firstChars = firstLine.chars;
+    const leadChar = firstChars.at(0);
+    const waveChars = firstChars.slice(1);
+    const typedChars = secondLine.chars;
+
+    if (!leadChar || waveChars.length === 0 || typedChars.length === 0) {
+      utils.set([line1, line2], { opacity: 1, y: 0 });
+      return;
+    }
+
+    // Timing ---------------------------------------------------------------
+    const waveStagger = 22;
+    const waveStart = 470;
+    const waveDuration = 560;
+    const typeStagger = 62;
+    const waveEnd = waveStart + (waveChars.length - 1) * waveStagger + waveDuration;
+    const typeStart = waveEnd + 90;
+    const typeDuration = typedChars.length * typeStagger;
+
+    // Initial states -------------------------------------------------------
+    utils.set(leadChar, { y: '-118%', opacity: 0, rotate: -10 });
+    utils.set(waveChars, { y: '74%', opacity: 0 });
+    utils.set(typedChars, { opacity: 0 });
     utils.set([sub, desc, actions, meta], { opacity: 0, y: 26 });
     utils.set(eyebrow, { opacity: 0 });
+    utils.set(portrait, { opacity: 0, y: 40, clipPath: 'inset(0% 0% 100% 0%)' });
+    utils.set(caret, { opacity: 0, x: 0 });
 
-    const timeline = createTimeline({ defaults: { duration: 900, ease: EASE.outLong } });
+    const timeline = createTimeline({ defaults: { ease: EASE.outLong } });
 
+    // Availability label: fade + scramble.
     timeline.add(eyebrow, { opacity: [0, 1], duration: 400 }, 0);
     timeline.add(
       eyebrow,
@@ -170,15 +208,80 @@ export class Home implements OnDestroy {
       60,
     );
 
+    // 1. The "D" drops in from above and bounces into place.
     timeline.add(
-      lines,
-      { y: ['112%', '0%'], opacity: [0, 1], duration: 1150, delay: stagger(120) },
-      120,
+      leadChar,
+      {
+        y: ['-118%', '0%'],
+        opacity: [0, 1],
+        rotate: [-10, 0],
+        duration: 470,
+        ease: 'outBack(2)',
+      },
+      110,
     );
 
-    timeline.add([sub, desc], { opacity: [0, 1], y: [26, 0], delay: stagger(90) }, 460);
-    timeline.add(actions, { opacity: [0, 1], y: [26, 0], duration: 780 }, 660);
-    timeline.add(meta, { opacity: [0, 1], y: [26, 0], duration: 780 }, 800);
+    // 2. Once it lands, the rest of the word follows as a traveling wave.
+    timeline.add(
+      waveChars,
+      {
+        y: ['74%', '-6%', '0%'],
+        opacity: [0, 1],
+        duration: waveDuration,
+        delay: stagger(waveStagger),
+        ease: 'out(2)',
+      },
+      waveStart,
+    );
+
+    // 3. "Full-Stack" is typed character by character.
+    timeline.set(caret, { opacity: 1 }, typeStart - 50);
+    timeline.add(
+      typedChars,
+      { opacity: [0, 1], duration: 1, delay: stagger(typeStagger), ease: 'linear' },
+      typeStart,
+    );
+
+    // The caret steps from character to character with the typing.
+    const caretStops = typedChars.map((char) => char.offsetLeft + char.offsetWidth);
+    const caretCursor = { index: 0 };
+    caret.style.transform = `translateX(${caretStops[0]}px)`;
+
+    timeline.add(
+      caretCursor,
+      {
+        index: [0, caretStops.length - 1],
+        duration: typeDuration,
+        ease: 'linear',
+        onUpdate: () => {
+          const index = Math.min(caretStops.length - 1, Math.floor(caretCursor.index));
+          caret.style.transform = `translateX(${caretStops[index]}px)`;
+        },
+      },
+      typeStart,
+    );
+
+    // Blink twice and fade the caret once the word is complete.
+    timeline.add(
+      caret,
+      { opacity: [1, 0, 1, 0], duration: 640, ease: 'linear' },
+      typeStart + typeDuration + 240,
+    );
+
+    // Supporting content ---------------------------------------------------
+    timeline.add(
+      portrait,
+      {
+        opacity: [0, 1],
+        y: [40, 0],
+        clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'],
+        duration: 1100,
+      },
+      620,
+    );
+    timeline.add([sub, desc], { opacity: [0, 1], y: [26, 0], delay: stagger(90) }, 1260);
+    timeline.add(actions, { opacity: [0, 1], y: [26, 0], duration: 780 }, 1440);
+    timeline.add(meta, { opacity: [0, 1], y: [26, 0], duration: 780 }, 1580);
   }
 
   private animateAmbientLayers(): void {
@@ -190,6 +293,14 @@ export class Home implements OnDestroy {
       scale: [1, 1.14],
       opacity: [0.5, 0.9],
       duration: 7200,
+      loop: true,
+      alternate: true,
+      ease: 'inOut(2)',
+    });
+
+    animate(this.portraitImg().nativeElement, {
+      y: [-7, 7],
+      duration: 6400,
       loop: true,
       alternate: true,
       ease: 'inOut(2)',

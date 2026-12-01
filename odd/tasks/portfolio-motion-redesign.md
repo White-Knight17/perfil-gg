@@ -23,6 +23,17 @@ S7. Preserved behavior: TanStack Query GitHub feed, Lenis smooth scroll, preload
 
 S8. Checks: `npx vitest run` green, `npm run build` green, no `gsap` import in `src/`, no console/page errors and no horizontal overflow in the production build.
 
+S9. Original request (verbatim):
+> Me agregas la imagen de perfil en el hero, que este a la derecha de FULLSTACK DEVELOPER, creo quye ese espacio va muy bien. O no
+> La imagen esta en @public/assets/perfil/German.png
+
+Acceptance: the portrait sits in the hero's right column next to the title on desktop, stacks after the CTAs below 860px, uses an optimized WebP (no 1.8 MB PNG in the LCP path), keeps `alt` text and reserved dimensions, and joins the hero choreography (clip + rise reveal, subtle idle float, color on hover) with a reduced-motion static state.
+
+S10. Original request (verbatim):
+> No esta alineado fullstack con desarrollador. Me gustaria que lo alinearas y que hagas una animacion muy copada que estoy viendo en animejs. Primera parte. Que la "D" Aparezca de arriba o desde la izquierda, al ponerse en su lugar hagas que, aparezcan las otras palabras con efecto de olas progresivo. Al finalizar, que el "Fullstack" aparezca despues pero como que se estubiera escribiendo. Que tal?
+
+Acceptance: both title lines share the same left edge; the "D" drops from above into the mask, the remaining letters follow as a traveling wave, and "Full-Stack" is typed character by character with a caret that tracks the last character and blinks out; reduced motion keeps the static text.
+
 ## Tasks
 
 | ID  | Specs    | Route  | Status | Evidence |
@@ -34,6 +45,8 @@ S8. Checks: `npx vitest run` green, `npm run build` green, no `gsap` import in `
 | T5  | S4,S6,S7 | inline | done   | `app/*` shell (header, scroll rail, menu, footer) + `home/*` hero and marquee |
 | T6  | S5,S6    | inline | done   | `projects/*`, `showcase/*`, `skills/*`, `contact/*`, `browser-mockup` |
 | T7  | S8       | inline | done   | suite, build and Playwright production probe (desktop/mobile/reduced motion) |
+| T8  | S9       | inline | done   | `home/*` portrait column, `German-920.webp` (138 kB), spec assertion; verified 390–1440 |
+| T9  | S10      | inline | done   | `home/*` title split (`splitText`), drop + wave + typewriter + caret; alignment verified at 390/1440 |
 
 ## Log
 
@@ -50,3 +63,7 @@ L5. (2026-12-01) Discovered the app runs **zoneless** (no `zone.js`, no polyfill
 L6. (2026-12-01) Browser verification found and fixed: nav spy stuck on "Inicio" after jumps (scroll-based computation in DOM order), reveal thresholds firing late (`'bottom-=N% top'`), mobile showcase offset by the snap padding (`scroll-padding-inline`), reduced-motion showcase locking the last slide (`.showcase--static` + native scroll), header backdrop blur picking up the hero CTA (opacity 0.9), preloader running ~3.3 s (absolute ms positions → 1.8 s), showcase distance stale after resize (debounced scope rebuild).
 
 L7. (2026-12-01) Final evidence: `npx vitest run` → 19 files / 83 tests green. `npm run build` → success (669 kB initial, 179 kB transfer). Production probe: content ready ≈2.5 s, zero console/page errors, `scrollWidth === innerWidth` at 1440 and 390, reduced motion static fallback, resize 1440→1200→900→1440 recomputes the horizontal travel. `git grep gsap src` → only project descriptions in the showcase data.
+
+L8. (2026-12-01) Hero portrait: column split `1.18fr / 0.82fr` with the figure bottom-aligned in the right column, stacking under the CTAs below 860px. The 1.8 MB PNG is kept as the source asset but the page loads `German-920.webp` (138 kB, 920 px wide) with eager/high priority. Grayscale + bottom mask fade keeps the headline dominant; hover restores color. Anime.js: `y` + `clipPath` reveal inside the hero timeline, `y` float loop on the image, `utils.set` final state under reduced motion. Verified at 861/900/960/1024/1180/1440: title never clipped and never overlaps the portrait (gap 32–95 px); no horizontal overflow; only the WebP is fetched. Suite 19 files / 84 tests green; build green.
+
+L9. (2026-12-01) Title choreography: removed the `padding-left` indent so "Desarrollador" and "Full-Stack" share the same left edge (verified `left1 === left2` at 390 and 1440). `splitText(..., { words: false, chars: true })` on both lines: the leading "D" drops from `-118%` with `outBack(2)`; once it lands the remaining letters rise through a `74% → -6% → 0%` keyframe wave with `stagger(22)`; then "Full-Stack" types with `opacity` steps every 62 ms while a caret steps over each character's `offsetLeft + offsetWidth` and blinks out. Supporting content waits for the title (portrait 620 ms, copy 1260, CTAs 1440, meta 1580). Reduced motion never splits the text (verified: 0 generated spans, full string present) and hides the caret.

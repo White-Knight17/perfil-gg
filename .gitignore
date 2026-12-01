@@ -49,5 +49,16 @@ Thumbs.db
 /test-results/
 /e2e/.auth/
 
+# Playwright MCP browser artifacts (console logs, page snapshots)
+/.playwright-mcp/
+
+# Local env files — keep the GitHub token out of git
+.env
+.env.*
+!.env.example
+
+# TypeScript build info
+*.tsbuildinfo
+
 # Environment — keep tokens out of git
 src/environments/environment.development.ts

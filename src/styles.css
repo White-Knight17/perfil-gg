@@ -168,6 +168,7 @@ main#main-content {
 }
 
 .reveal-mask {
+  position: relative;
   display: block;
   overflow: hidden;
 }

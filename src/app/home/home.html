@@ -3,38 +3,63 @@
   <div #glowLayer class="hero__glow" aria-hidden="true"></div>
 
   <div class="container hero__inner">
-    <p class="label hero__eyebrow">
-      <span class="label__dot" aria-hidden="true"></span>
-      <span #eyebrowText>Disponible para nuevos proyectos</span>
-    </p>
-
-    <h1 class="hero__title">
-      <span class="reveal-mask">
-        <span #titleLine1 class="hero__title-line">Desarrollador</span>
-      </span>
-      <span class="reveal-mask">
-        <span #titleLine2 class="hero__title-line hero__title-line--accent">Full-Stack</span>
-      </span>
-    </h1>
-
-    <div class="hero__body">
-      <p #heroSub class="hero__sub">Especialista en IA &amp; soluciones autónomas</p>
-      <p #heroDesc class="hero__desc">
-        Diseño y construyo productos que combinan desarrollo web riguroso con inteligencia
-        artificial, desde la arquitectura hasta el último detalle de interacción.
+    <div class="hero__main">
+      <p class="label hero__eyebrow">
+        <span class="label__dot" aria-hidden="true"></span>
+        <span #eyebrowText>Disponible para nuevos proyectos</span>
       </p>
+
+      <h1 class="hero__title">
+        <span class="reveal-mask">
+          <span #titleLine1 class="hero__title-line">Desarrollador</span>
+        </span>
+        <span class="reveal-mask">
+          <span #titleLine2 class="hero__title-line hero__title-line--accent">Full-Stack</span>
+          <span #titleCaret class="hero__caret" aria-hidden="true"></span>
+        </span>
+      </h1>
+
+      <div class="hero__body">
+        <p #heroSub class="hero__sub">Especialista en IA &amp; soluciones autónomas</p>
+        <p #heroDesc class="hero__desc">
+          Diseño y construyo productos que combinan desarrollo web riguroso con inteligencia
+          artificial, desde la arquitectura hasta el último detalle de interacción.
+        </p>
+      </div>
+
+      <div #heroActions class="hero__actions">
+        <a #magnetBtn href="#projects" class="btn btn--solid" (click)="scrollToSection('projects')">
+          Ver proyectos
+          <span class="btn__arrow" aria-hidden="true">↗</span>
+        </a>
+        <a #magnetBtn href="#contact" class="btn" (click)="scrollToSection('contact')">
+          Escribime
+          <span class="btn__arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
     </div>
 
-    <div #heroActions class="hero__actions">
-      <a #magnetBtn href="#projects" class="btn btn--solid" (click)="scrollToSection('projects')">
-        Ver proyectos
-        <span class="btn__arrow" aria-hidden="true">↗</span>
-      </a>
-      <a #magnetBtn href="#contact" class="btn" (click)="scrollToSection('contact')">
-        Escribime
-        <span class="btn__arrow" aria-hidden="true">→</span>
-      </a>
-    </div>
+    <figure #portrait class="hero__portrait">
+      <span class="hero__portrait-glow" aria-hidden="true"></span>
+
+      <img
+        #portraitImg
+        class="hero__portrait-img"
+        src="assets/perfil/German-920.webp"
+        alt="German Giorgio, sonriendo con una cámara Nikon en las manos"
+        width="920"
+        height="1382"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
+
+      <figcaption class="hero__portrait-caption">
+        <span class="hero__portrait-rule" aria-hidden="true"></span>
+        <span>German Giorgio</span>
+        <span class="hero__portrait-place">Córdoba, AR</span>
+      </figcaption>
+    </figure>
 
     <dl #heroMeta class="hero__meta">
       <div class="hero__meta-item">

@@ -41,4 +41,21 @@ describe('Home', () => {
   it('renders the duplicated marquee groups for the infinite loop', () => {
     expect(fixture.nativeElement.querySelectorAll('.marquee__group').length).toBe(2);
   });
+
+  it('renders the hero portrait with an optimized source and caption', () => {
+    const portrait = fixture.nativeElement.querySelector('.hero__portrait');
+    expect(portrait).toBeTruthy();
+
+    const img: HTMLImageElement = portrait.querySelector('.hero__portrait-img');
+    expect(img).toBeTruthy();
+    expect(img.getAttribute('src')).toBe('assets/perfil/German-920.webp');
+    expect(img.getAttribute('alt')).toContain('German Giorgio');
+    expect(img.getAttribute('width')).toBe('920');
+    expect(img.getAttribute('height')).toBe('1382');
+    expect(img.getAttribute('loading')).toBe('eager');
+
+    const caption = portrait.querySelector('.hero__portrait-caption');
+    expect(caption.textContent).toContain('German Giorgio');
+    expect(caption.textContent).toContain('Córdoba');
+  });
 });
