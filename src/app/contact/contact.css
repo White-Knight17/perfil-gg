@@ -171,6 +171,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* The form is the primary action: bring it above the contact details. */
+  .contact__panel {
+    order: -1;
+  }
+
+  /* The channels repeat in the footer right below; keep the aside short. */
+  .contact__channels {
+    display: none;
+  }
+
   .form__row {
     grid-template-columns: minmax(0, 1fr);
   }

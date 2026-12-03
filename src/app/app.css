@@ -349,6 +349,13 @@
   }
 }
 
+@media (max-width: 640px) {
+  .site-footer__statement {
+    font-size: 1.75rem;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 420px) {
   .brand__name {
     display: none;

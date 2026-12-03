@@ -236,4 +236,10 @@
   .project-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .project-card {
+    gap: 0.7rem;
+    min-height: 208px;
+    padding: 1.35rem 1.25rem;
+  }
 }
