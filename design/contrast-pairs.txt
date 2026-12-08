@@ -1,0 +1,19 @@
+#! design/contrast-pairs.txt — one "fg bg label" per line.
+#! Run: python3 scripts/contrast.py --pairs design/contrast-pairs.txt
+#! Exit code 1 = a pair fails WCAG AA.
+#! dark — base surface
+#ecefe7 #08090a text.primary on surface.base
+#8e968d #08090a text.secondary on surface.base
+#7a8279 #08090a text.tertiary on surface.base
+#d6ff4b #08090a accent.text on surface.base
+#ff8a7a #08090a status.error.text on surface.base
+#! dark — soft surface (marquee band, footer)
+#ecefe7 #0b0d0e text.primary on surface.soft
+#8e968d #0b0d0e text.secondary on surface.soft
+#7a8279 #0b0d0e text.tertiary on surface.soft
+#! dark — elevated surface (card hover, showcase panel)
+#ecefe7 #101314 text.primary on surface.elevated
+#8e968d #101314 text.secondary on surface.elevated
+#7a8279 #101314 text.tertiary on surface.elevated
+#! action
+#0a0b06 #d6ff4b text.on-action on action.primary
