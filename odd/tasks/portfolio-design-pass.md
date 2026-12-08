@@ -38,11 +38,11 @@ S10. Checks: `npx vitest run` green, `npm run build` green, `npx playwright test
 
 | ID | Specs | Route | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | S3, S10 | inline | todo | `design/` record: brief, DESIGN.md, assets.md, contrast-pairs.txt, design-log.json |
-| T2 | S4, S5, S8 | inline | todo | `src/app/work/*` replaces `projects/` + `showcase/`; `app.html`, `app.ts`, e2e |
-| T3 | S6 | inline | todo | `src/app/skills/*` without levels; spec rewritten |
-| T4 | S5, S7, S8 | inline | todo | `styles.css` tokens, `contact.css` focus, `app.css` header, dead space |
-| T5 | S10 | inline | todo | suite + build + e2e + screenshots + slop_lint + contrast evidence |
+| T1 | S3, S10 | inline | done | `design/brief.md`, `design/DESIGN.md`, `design/assets.md`, `design/contrast-pairs.txt`, `design/design-log.json`; `design_log.py plan` 0 warnings |
+| T2 | S4, S5, S8 | inline | done | `9bd136a` — `src/app/work/*` (134 + 106 + 317 + 141 lines), `projects/` and `showcase/` deleted, nav 5→4, e2e rewritten |
+| T3 | S6 | inline | done | `4380f00` — `Skills.groups` without levels, `.stack-row` ledger, spec asserts no `.skill__fill` |
+| T4 | S5, S7, S8 | inline | done | `43f1994` + follow-up — `--faint` 3.22:1 → 5.03:1, `:focus:not(:focus-visible)`, header glass removed, duplicated hero facts, contact aside dead space, disabled primary action |
+| T5 | S10 | inline | done | vitest 85/85, build green, Playwright 11/11, `slop_lint` C→B, `contrast.py --pairs` 12/12 AA+, 1440/390 renders with no overflow, review of record in `design/DESIGN.md` §5 |
 
 ## Log
 
@@ -57,3 +57,16 @@ L4. (2026-12-07) Decision: merging 02 and 03 rather than making 02 lead with the
 L5. (2026-12-07) Decision: the existing CSS custom-property layer in `src/styles.css` is adopted as the token system. It is not duplicated into DTCG JSON + `build_tokens.py`, because the project already ships a working, consumed token layer and a second source of truth would be introduced the same day (`existing-design-system.md` §adopt wins over the template).
 
 L6. (2026-12-07) Route: inline, single coherent design language across sections, so parallel writers would collide on `styles.css` and the shared chrome.
+
+L7. (2026-12-07) Measured after the build with `shoot.py --profile http://localhost:4322/`:
+`dark;achromatic;serif;airy;square;photo;left;functional;solid`, opening `h-left;panel-none;img-right` (matches the
+market opening). The declared line was corrected to the measured `chroma` and `controls` words; `motion` keeps
+`choreographed` because the profile render runs without the page's scripts. `slop_lint.py src` C → **B**
+(high findings gone; the only patterns left are the kept marquee and the missing signature interaction).
+`contrast.py --pairs design/contrast-pairs.txt` → 12/12 AA or better.
+
+L8. (2026-12-07) Review evidence: vitest 18 files / 85 tests green, `npm run build` green (675.65 kB initial /
+181.62 kB transfer), Playwright 11/11 green, full-page renders at 1440 and 390 with `scrollWidth === clientWidth`,
+zero console/page errors, a wheel-scroll sequence that leaves no element at opacity 0, and a cold `#skills` deep link
+that renders every row. Desktop height 8207 → 5691 px. Gate 14 score 22/30; the missing signature interaction stays
+on record as the next step.

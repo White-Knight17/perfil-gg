@@ -115,4 +115,40 @@ page has that a GitHub profile does not.
 
 ## 5. Review of record (Standard)
 
-Filled at the end of the pass (see `## Review` below).
+**Gate 0 — scripts.** `slop_lint.py src` → **B** (was **C**: 5 high, 8 medium, 5 low → 0 high, 1 medium
+pattern ×5 occurrences, 1 low pattern ×4 occurrences). `contrast.py --pairs design/contrast-pairs.txt` → 12/12 pairs
+AA or better (tertiary text 5.03:1 on the canvas, 4.91:1 on the soft surface).
+
+**Gate 1 — brief & direction.** `design/brief.md` and §1 above; the direction is preserved, not replaced.
+
+**Gate 3 — references.** Six annotated (R1–R6), two non-UI (33%), one measured Spanish-language page. The thin sample
+is stated, not hidden.
+
+**Gate 5 — composition.** One focal point per section and a different device per section: type + photograph (hero),
+case rows with alternating sides (work), a typographic ledger (stack), a two-column form (contact). No data table, no
+bento, no card-in-card. The label/value row appears once (hero facts), not as the page's main device.
+
+**Gate 6 — states.** GitHub strip: skeleton, empty, error + retry, four rows. Form: validation error per field, submit
+disabled, submitting, success, failure. Menu: closed/open, Escape, scroll lock, `aria-expanded`.
+
+**Gate 10 — motion.** Every directive has a reduced-motion final state; the case rows and ledger rows reveal on
+scroll; nothing that must be read moves; the marquee is `aria-hidden` decoration and the one motion finding on record.
+
+**Gate 13 — renders.** 1440 and 390 full pages, plus a wheel-scroll sequence: `scrollWidth === clientWidth` (no
+horizontal overflow), no console or page errors, 11/11 Playwright tests, 85/85 unit tests, production build green.
+
+**Studio test — this run beside the previous one.** The previous run's defects were content (five of six cards reading
+"Descripción no disponible"), a 3.4-screen pin with chopped neighbour copy, percentage meters, five nav items for four
+sections, a repeated footer label and 3.22:1 micro-labels. All are gone. The page is shorter (8207 → 5691 px desktop)
+and says more.
+
+**Gate 14 — studio crit (6 axes × 1–5):** idea 4 · memorability 4 · imagery & craft 4 · type & rhythm 4 ·
+completeness 4 · interaction 2 → **22/30**. The weakest axis is interaction: there is no signature interaction beyond
+the form.
+
+**Known gaps on record.**
+1. No signature interaction (the lint's LOW finding stands). The next step is a scoped brief builder in section 02:
+   "what do you need built" → a result the visitor keeps and carries into the form. Not built in this pass.
+2. The marquee is kept as an R3 choice even though it restates the stack on the next screen. Removing it was the
+   alternative; it would cost the band that breaks the hero from the work section.
+3. The marquee's MED finding and the four LOW duplicates are the same two patterns, not nine problems.
