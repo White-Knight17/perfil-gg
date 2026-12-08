@@ -10,12 +10,27 @@
   --bg-elev: #101314;
   --text: #ecefe7;
   --muted: #8e968d;
-  --faint: #5c635d;
+  /* 5.03:1 on --bg: small mono labels stay AA (was #5c635d, 3.22:1) */
+  --faint: #7a8279;
   --line: rgba(236, 239, 231, 0.09);
   --line-strong: rgba(236, 239, 231, 0.2);
   --accent: #d6ff4b;
   --accent-ink: #0a0b06;
   --accent-dim: rgba(214, 255, 75, 0.12);
+  --danger: #ff8a7a;
+  --placeholder: #7a8279;
+  --skeleton: #14181a;
+  --scroll-thumb: #23282a;
+
+  /* Language dots follow GitHub's own palette so the feed reads true */
+  --lang-typescript: #60a5fa;
+  --lang-javascript: #facc15;
+  --lang-python: #34d399;
+  --lang-html: #f87171;
+  --lang-css: #a78bfa;
+  --lang-scss: #f472b6;
+  --lang-go: #22d3ee;
+  --lang-default: #8e968d;
 
   --serif: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -305,7 +320,7 @@ select,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #23282a;
+  background: var(--scroll-thumb);
   border: 3px solid var(--bg);
   border-radius: 999px;
 }

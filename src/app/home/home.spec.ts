@@ -33,9 +33,14 @@ describe('Home', () => {
     expect(lines[1].textContent).toContain('Full-Stack');
   });
 
-  it('renders the hero CTAs and the meta row', () => {
+  it('renders the hero CTAs and the meta row without repeating the eyebrow facts', () => {
     expect(fixture.nativeElement.querySelectorAll('.hero__actions .btn').length).toBe(2);
-    expect(fixture.nativeElement.querySelectorAll('.hero__meta-item').length).toBe(4);
+    const meta = fixture.nativeElement.querySelectorAll('.hero__meta-item') as NodeListOf<HTMLElement>;
+    expect(meta.length).toBe(3);
+    const metaText = Array.from(meta)
+      .map((item) => item.textContent ?? '')
+      .join(' ');
+    expect(metaText).not.toContain('Abierto a proyectos');
   });
 
   it('renders one source marquee group that the runtime clones to fill the viewport', () => {
@@ -58,6 +63,6 @@ describe('Home', () => {
 
     const caption = portrait.querySelector('.hero__portrait-caption');
     expect(caption.textContent).toContain('German Giorgio');
-    expect(caption.textContent).toContain('Córdoba');
+    expect(caption.textContent).not.toContain('Córdoba');
   });
 });

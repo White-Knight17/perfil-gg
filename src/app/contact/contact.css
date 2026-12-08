@@ -82,12 +82,16 @@
 }
 
 .field__input::placeholder {
-  color: #4a5152;
+  color: var(--placeholder);
 }
 
 .field__input:focus {
-  outline: none;
   border-bottom-color: var(--accent);
+}
+
+/* Mouse focus styles the underline; keyboard focus keeps the global ring */
+.field__input:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .field__input--area {
@@ -96,14 +100,14 @@
 }
 
 .field__input--error {
-  border-bottom-color: #ff8a7a;
+  border-bottom-color: var(--danger);
 }
 
 .field__error {
   font-family: var(--mono);
   font-size: 0.62rem;
   letter-spacing: 0.06em;
-  color: #ff8a7a;
+  color: var(--danger);
 }
 
 .form__actions {
@@ -150,8 +154,8 @@
 }
 
 .feedback__mark--error {
-  border-color: #ff8a7a;
-  color: #ff8a7a;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .feedback__title {
