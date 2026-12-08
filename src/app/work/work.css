@@ -19,12 +19,19 @@
   gap: clamp(1.5rem, 4vw, 3.5rem);
 }
 
+/* Flipped rows swap the tracks, not the order: the capture keeps the wide one */
+.case--flip {
+  grid-template-columns: minmax(260px, 0.65fr) minmax(0, 1.35fr);
+}
+
 .case--flip .case__shot {
-  order: 2;
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .case--flip .case__record {
-  order: 1;
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .case__shot {
@@ -293,7 +300,8 @@
 
   .case--flip .case__shot,
   .case--flip .case__record {
-    order: initial;
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 

@@ -6,9 +6,9 @@
 |---|---|---|---|
 | Portrait | `public/assets/perfil/German-920.webp` | Hero anchor (photograph) | 138 kB WebP, 920×1382, eager + `fetchpriority="high"`, grayscale with colour on hover, bottom mask |
 | Portrait source | `public/assets/perfil/German.png` | Source only | 1.8 MB, never served |
-| WLOP Landing Page | `public/assets/showcase/wlop-screenshot.png` | Case 01 screenshot | Real capture of `https://wlop-landing-page.vercel.app/` |
-| ClimaProject | `public/assets/showcase/clima-screenshot.png` | Case 02 screenshot | Real capture of `https://clima-beta-seven.vercel.app/` |
-| BrawlStats | `public/assets/showcase/brawl-screenshot.png` | Case 03 screenshot | Real capture of `https://brawl-proto.vercel.app/` |
+| WLOP Landing Page | `public/assets/showcase/wlop-screenshot.webp` | Case 01 screenshot | 1920×891 capture of the current live hero, 172 kB |
+| ClimaProject | `public/assets/showcase/clima-screenshot.webp` | Case 02 screenshot | 1920×891 capture with a real Córdoba reading, 30 kB |
+| BrawlStats | `public/assets/showcase/brawl-screenshot.webp` | Case 03 screenshot | 1920×891 capture, 93 kB |
 | Brand mark | CSS/type (`GG` in a hairline box) | Chrome | No logo file needed |
 
 ## Shot list (only what is missing, nothing to fill space)

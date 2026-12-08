@@ -94,6 +94,7 @@ describe('Work', () => {
       expect(study.stack.length).toBeGreaterThan(0);
       expect(study.url).toMatch(/^https:\/\//);
       expect(study.screenshot).toContain('/assets/showcase/');
+      expect(study.screenshot).toMatch(/\.webp$/);
       expect(study.alt.length).toBeGreaterThan(10);
     }
   });

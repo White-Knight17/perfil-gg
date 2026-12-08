@@ -30,7 +30,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'Landing page inmersiva para el artista digital WLOP. Galería interactiva con animaciones suaves y diseño minimalista que resalta el arte fantástico.',
     stack: ['Angular', 'TypeScript', 'GSAP', 'Tailwind CSS'],
     url: 'https://wlop-landing-page.vercel.app/',
-    screenshot: '/assets/showcase/wlop-screenshot.png',
+    screenshot: '/assets/showcase/wlop-screenshot.webp',
     alt: 'Captura de la landing page de WLOP: galería del artista con arte fantástico',
   },
   {
@@ -41,7 +41,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'Aplicación del clima con búsqueda de ciudades en tiempo real. Interfaz limpia y responsiva con animaciones suaves y condiciones meteorológicas dinámicas.',
     stack: ['Angular', 'TypeScript', 'Tailwind CSS', 'Lenis'],
     url: 'https://clima-beta-seven.vercel.app/',
-    screenshot: '/assets/showcase/clima-screenshot.png',
+    screenshot: '/assets/showcase/clima-screenshot.webp',
     alt: 'Captura de ClimaProject: panel del clima con temperatura y pronóstico',
   },
   {
@@ -52,7 +52,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'Prototipo de plataforma de estadísticas para Brawl Stars. Dashboard con animaciones que cargan progresivamente al entrar.',
     stack: ['Angular', 'TypeScript', 'Tailwind CSS', 'GSAP'],
     url: 'https://brawl-proto.vercel.app/',
-    screenshot: '/assets/showcase/brawl-screenshot.png',
+    screenshot: '/assets/showcase/brawl-screenshot.webp',
     alt: 'Captura de BrawlStats: dashboard de estadísticas con tarjetas de personajes',
   },
 ];
