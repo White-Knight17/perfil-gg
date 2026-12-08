@@ -70,3 +70,12 @@ L8. (2026-12-07) Review evidence: vitest 18 files / 85 tests green, `npm run bui
 zero console/page errors, a wheel-scroll sequence that leaves no element at opacity 0, and a cold `#skills` deep link
 that renders every row. Desktop height 8207 → 5691 px. Gate 14 score 22/30; the missing signature interaction stays
 on record as the next step.
+
+L9. (2026-12-08) Follow-up request (verbatim): "Cierto, quiero que actualices las fotos de wlop y clima project".
+Recaptured both from the live sites at 1920×891 with Playwright: WLOP's hero as it renders now, and ClimaProject
+after searching Córdoba so the capture shows a real reading instead of the "AWAITING A READING" empty state. The three
+case captures were re-encoded to WebP (3.4 MB → 295 kB) and the dead `wlop-screenshot1.png` (7.4 MB) was removed.
+While verifying, found and fixed a real layout bug: the flipped case row reordered the children instead of swapping the
+grid tracks, so the ClimaProject capture rendered at 345 px instead of 719 px. Verified: all three images render
+719×334 at 1440 and 350 px wide stacked at 390, no overflow, no failed requests; vitest 85/85, build green,
+Playwright 11/11.
