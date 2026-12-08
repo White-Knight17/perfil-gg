@@ -33,7 +33,7 @@ export class GithubService {
   getUserRepositories(): Promise<GitHubRepository[]> {
     return firstValueFrom(this.http.get<GitHubRepository[]>(REPOS_URL, {
       ...authHeaders(),
-      params: { sort: 'updated', direction: 'desc', per_page: '6' },
+      params: { sort: 'updated', direction: 'desc', per_page: '30' },
     }));
   }
 

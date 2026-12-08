@@ -91,57 +91,56 @@ test.describe('Portfolio', () => {
     expect(loaded).toBe(true);
 
     await expect(page.locator('.hero__actions .btn')).toHaveCount(2);
-    await expect(page.locator('.hero__meta-item')).toHaveCount(4);
+    await expect(page.locator('.hero__meta-item')).toHaveCount(3);
   });
 
-  test('desktop navigation has five sections and marks the visited one', async ({ page }) => {
+  test('desktop navigation has four sections and marks the visited one', async ({ page }) => {
     const links = page.locator('nav.nav a.nav-link');
-    await expect(links).toHaveCount(5);
-    await expect(links).toContainText(['Inicio', 'Proyectos', 'Visual', 'Stack', 'Contacto']);
+    await expect(links).toHaveCount(4);
+    await expect(links).toContainText(['Inicio', 'Trabajo', 'Stack', 'Contacto']);
 
-    await page.locator('nav.nav a.nav-link', { hasText: 'Proyectos' }).click();
-    await expect(page.locator('nav.nav a.nav-link', { hasText: 'Proyectos' })).toHaveAttribute(
+    await page.locator('nav.nav a.nav-link', { hasText: 'Trabajo' }).click();
+    await expect(page.locator('nav.nav a.nav-link', { hasText: 'Trabajo' })).toHaveAttribute(
       'aria-current',
       'page',
       { timeout: 8_000 },
     );
   });
 
-  test('projects section renders the GitHub feed without forks', async ({ page }) => {
-    const cards = page.locator('.project-card');
-    await expect(cards).toHaveCount(2);
-    await expect(cards.first().locator('.project-card__name')).toHaveText('portfolio-landing-page');
-    await expect(cards.first()).toContainText('TypeScript');
-    await expect(cards.first().locator('.project-card__link')).toHaveAttribute(
-      'href',
-      'https://github.com/White-Knight17/portfolio-landing-page',
-    );
-    // Stars are animated counters; with reduced motion they render the final value.
-    await expect(cards.first().locator('.project-card__stats')).toContainText('12');
-  });
-
-  test('showcase renders one slide per project with a live link', async ({ page }) => {
-    await expect(page.locator('.showcase__name')).toHaveCount(3);
-    await expect(page.locator('.showcase__head')).toContainText('En producción');
-    await expect(page.locator('.showcase__count')).toContainText('/ 03');
-    await expect(page.locator('.showcase__info a.link-arrow').first()).toHaveAttribute(
+  test('work section leads with three live cases', async ({ page }) => {
+    await expect(page.locator('.case')).toHaveCount(3);
+    await expect(page.locator('.case__name')).toContainText([
+      'WLOP Landing Page',
+      'ClimaProject',
+      'BrawlStats',
+    ]);
+    await expect(page.locator('.case .link-arrow').first()).toHaveAttribute(
       'href',
       'https://wlop-landing-page.vercel.app/',
     );
+    await expect(page.locator('.work')).not.toContainText('Descripción no disponible');
   });
 
-  test('skills render five groups and their meters', async ({ page }) => {
-    const groups = page.locator('.skill-group');
-    await expect(groups).toHaveCount(5);
-    await expect(page.locator('.skill-group__name')).toContainText([
+  test('the GitHub strip drops forks, the profile repo and repos without a description', async ({ page }) => {
+    const rows = page.locator('.repo:not(.repo--skeleton)');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('portfolio-landing-page');
+    await expect(rows.first()).not.toContainText('forked-experiment');
+    await expect(rows.first()).not.toContainText('clima');
+  });
+
+  test('skills render five ledger rows without percentage meters', async ({ page }) => {
+    const rows = page.locator('.stack-row');
+    await expect(rows).toHaveCount(5);
+    await expect(page.locator('.stack-row__name')).toContainText([
       'Frontend',
       'Backend',
       'Datos',
       'Inteligencia artificial',
       'Entorno',
     ]);
-    await expect(page.locator('.skill__fill')).toHaveCount(21);
-    await expect(page.locator('.skill__fill').first()).toHaveAttribute('data-level', '90');
+    await expect(page.locator('.stack-row__tools li')).toHaveCount(25);
+    await expect(page.locator('.skill__fill')).toHaveCount(0);
   });
 
   test('contact form validates, submits and shows the success state', async ({ page }) => {

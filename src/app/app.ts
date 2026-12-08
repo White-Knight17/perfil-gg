@@ -13,10 +13,9 @@ import {
 } from '@angular/core';
 import { animate, createTimeline, onScroll, stagger, utils, type JSAnimation, type Timeline } from 'animejs';
 import { Home } from './home/home';
-import { Projects } from './projects/projects';
 import { Skills } from './skills/skills';
 import { Contact } from './contact/contact';
-import { Showcase } from './showcase/showcase';
+import { Work } from './work/work';
 import { Preloader } from './preloader/preloader';
 import { LenisService } from './services/lenis.service';
 import { PreloaderService } from './services/preloader.service';
@@ -37,17 +36,16 @@ interface NavLink {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [Preloader, Home, Projects, Skills, Contact, Showcase],
+  imports: [Preloader, Home, Work, Skills, Contact],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App implements OnDestroy {
   protected readonly navLinks: NavLink[] = [
     { id: 'home', label: 'Inicio', index: '01' },
-    { id: 'projects', label: 'Proyectos', index: '02' },
-    { id: 'showcase', label: 'Visual', index: '03' },
-    { id: 'skills', label: 'Stack', index: '04' },
-    { id: 'contact', label: 'Contacto', index: '05' },
+    { id: 'work', label: 'Trabajo', index: '02' },
+    { id: 'skills', label: 'Stack', index: '03' },
+    { id: 'contact', label: 'Contacto', index: '04' },
   ];
 
   protected readonly activeSection = signal('home');
@@ -67,7 +65,7 @@ export class App implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
 
   private initialized = false;
-  private readonly sectionIds = ['home', 'projects', 'showcase', 'skills', 'contact'];
+  private readonly sectionIds = ['home', 'work', 'skills', 'contact'];
 
   private pollTimer?: ReturnType<typeof setInterval>;
   private safetyTimer?: ReturnType<typeof setTimeout>;

@@ -1,0 +1,317 @@
+:host {
+  display: block;
+}
+
+/* ── Cases ─────────────────────────────────────────────────────────────── */
+
+.cases {
+  display: grid;
+  gap: clamp(3rem, 7vw, 5.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.case--flip .case__shot {
+  order: 2;
+}
+
+.case--flip .case__record {
+  order: 1;
+}
+
+.case__shot {
+  min-width: 0;
+}
+
+.case__shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--bg-soft);
+}
+
+.case__record {
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+  align-content: center;
+  min-width: 0;
+}
+
+.case__index {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+}
+
+.case__name {
+  font-family: var(--serif);
+  font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.case__desc {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  max-width: 42ch;
+}
+
+.case__stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.2rem 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.case__stack li {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ── Live GitHub strip ─────────────────────────────────────────────────── */
+
+.repos {
+  margin-top: clamp(4rem, 9vw, 7rem);
+  padding-top: clamp(1.6rem, 3vw, 2.2rem);
+  border-top: 1px solid var(--line);
+}
+
+.repos__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.repos__note {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.repos__state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  padding-block: 1.4rem;
+}
+
+.repos__message {
+  color: var(--muted);
+  padding-block: 1.4rem;
+  line-height: 1.6;
+}
+
+.repos__state .repos__message {
+  padding-block: 0;
+}
+
+.repo-list {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repo {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.35rem 1.5rem;
+  padding-block: 1.05rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.repo:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.repo__main {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.repo__name {
+  justify-self: start;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text);
+  transition: color 0.3s var(--ease);
+}
+
+/* The whole row is the target, not just the name */
+.repo__name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.repo:hover .repo__name,
+.repo__name:focus-visible {
+  color: var(--accent);
+}
+
+.repo__arrow {
+  font-size: 0.8rem;
+  color: var(--faint);
+  transition: transform 0.3s var(--ease);
+}
+
+.repo:hover .repo__arrow {
+  transform: translate(2px, -2px);
+}
+
+.repo__desc {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.repo__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.repo__stat {
+  color: var(--faint);
+}
+
+/* Language dot — GitHub's own palette, scoped as tokens */
+.lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lang__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lang-default);
+}
+
+.lang--typescript {
+  background: var(--lang-typescript);
+}
+.lang--javascript {
+  background: var(--lang-javascript);
+}
+.lang--python {
+  background: var(--lang-python);
+}
+.lang--html {
+  background: var(--lang-html);
+}
+.lang--css {
+  background: var(--lang-css);
+}
+.lang--scss {
+  background: var(--lang-scss);
+}
+.lang--go {
+  background: var(--lang-go);
+}
+.lang--default {
+  background: var(--lang-default);
+}
+
+/* ── Skeleton (static: nothing moves at rest) ──────────────────────────── */
+
+.repo--skeleton {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  opacity: 0.7;
+}
+
+.repo__line {
+  display: block;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--skeleton);
+}
+
+.repo__line--name {
+  width: 32%;
+  height: 14px;
+}
+
+.repo__line--desc {
+  width: 64%;
+}
+
+.repo__line--meta {
+  width: 18%;
+  height: 8px;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .case,
+  .case--flip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .case--flip .case__shot,
+  .case--flip .case__record {
+    order: initial;
+  }
+}
+
+@media (max-width: 640px) {
+  .case__desc {
+    font-size: 0.92rem;
+  }
+
+  .repo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+
+  .repo__meta {
+    justify-content: flex-start;
+  }
+
+  .repo__desc {
+    -webkit-line-clamp: 2;
+  }
+}

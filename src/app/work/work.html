@@ -1,0 +1,106 @@
+<section #workSection class="section work">
+  <div class="container">
+    <header class="section-head" appScrollReveal>
+      <p class="label"><span class="label__dot" aria-hidden="true"></span> 02 — Trabajo</p>
+      <h2 class="section-title">Trabajo <em>en producción</em></h2>
+      <p class="section-lede">Tres sitios construidos y desplegados. Entrá y usalos.</p>
+    </header>
+
+    <ol class="cases" appStaggerList [stagger]="90">
+      @for (study of cases; track study.id; let i = $index) {
+        <li class="case" [class.case--flip]="i % 2 === 1">
+          <div class="case__shot">
+            <app-browser-mockup [url]="prettyUrl(study.url)">
+              <img
+                [src]="study.screenshot"
+                [alt]="study.alt"
+                width="1920"
+                height="891"
+                [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                [attr.fetchpriority]="i === 0 ? 'high' : null"
+                decoding="async"
+              />
+            </app-browser-mockup>
+          </div>
+
+          <div class="case__record">
+            <span class="case__index">{{ pad2(i + 1) }}</span>
+            <h3 class="case__name">{{ study.name }}</h3>
+            <p class="case__desc">{{ study.description }}</p>
+
+            <ul class="case__stack">
+              @for (tech of study.stack; track tech) {
+                <li>{{ tech }}</li>
+              }
+            </ul>
+
+            <a class="link-arrow" [href]="study.url" target="_blank" rel="noopener noreferrer">
+              Ver sitio
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </li>
+      }
+    </ol>
+
+    <div class="repos" appScrollReveal>
+      <header class="repos__head">
+        <p class="label">Más repositorios</p>
+        <p class="repos__note">En vivo desde GitHub</p>
+      </header>
+
+      @if (isLoading()) {
+        <ul class="repo-list" aria-busy="true" aria-label="Cargando repositorios">
+          @for (row of [1, 2, 3]; track row) {
+            <li class="repo repo--skeleton" aria-hidden="true">
+              <span class="repo__line repo__line--name"></span>
+              <span class="repo__line repo__line--desc"></span>
+              <span class="repo__line repo__line--meta"></span>
+            </li>
+          }
+        </ul>
+      } @else if (isError()) {
+        <div class="repos__state">
+          <p class="repos__message">No pudimos leer GitHub.</p>
+          <button type="button" class="link-arrow" (click)="retry()">
+            Reintentar
+            <span aria-hidden="true">↻</span>
+          </button>
+        </div>
+      } @else if (isEmpty()) {
+        <p class="repos__message">El perfil no devolvió repositorios con descripción.</p>
+      } @else {
+        <ul class="repo-list">
+          @for (repo of repos(); track repo.name) {
+            <li class="repo">
+              <div class="repo__main">
+                <a
+                  class="repo__name"
+                  [href]="repo.html_url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ repo.name }}
+                  <span class="repo__arrow" aria-hidden="true">↗</span>
+                </a>
+                <p class="repo__desc">{{ repo.description }}</p>
+              </div>
+
+              <div class="repo__meta">
+                @if (repo.language) {
+                  <span class="lang">
+                    <span [class]="'lang__dot ' + getLangClass(repo.language)"></span>
+                    {{ repo.language }}
+                  </span>
+                }
+                @if (repo.stargazers_count > 0) {
+                  <span class="repo__stat">★ {{ repo.stargazers_count }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</section>
