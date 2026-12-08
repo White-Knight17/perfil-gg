@@ -1,166 +1,101 @@
-.skills__head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 2rem;
+:host {
+  display: block;
 }
 
-.skills__head .section-head {
-  margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
-}
+/* A ledger: group name on the left, the technologies as an inline index on the
+   right. No meters, no cards, no empty column. */
 
-.skills__note {
-  padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  line-height: 1.8;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  text-align: right;
-  color: var(--faint);
-}
-
-.skills__grid {
+.stack {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
 }
 
-.skill-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 1.75rem 1.6rem 2rem;
-  background: var(--bg);
-}
-
-.skill-group--tools {
-  grid-column: 1 / -1;
-}
-
-.skill-group__head {
-  display: flex;
+.stack-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.3fr) minmax(0, 1fr);
   align-items: baseline;
-  gap: 0.75rem;
-  padding-bottom: 1rem;
+  gap: 0.6rem clamp(1.5rem, 4vw, 3rem);
+  padding-block: clamp(1.15rem, 2.4vw, 1.6rem);
+  border-top: 1px solid var(--line);
+}
+
+.stack-row:last-child {
   border-bottom: 1px solid var(--line);
 }
 
-.skill-group__index {
+.stack-row__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+
+.stack-row__index {
   font-family: var(--mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.16em;
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
   color: var(--accent);
 }
 
-.skill-group__name {
+.stack-row__name {
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: clamp(1.45rem, 2.6vw, 1.9rem);
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
-.skill-group__count {
+.stack-row__count {
   margin-left: auto;
   font-family: var(--mono);
-  font-size: 0.6rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
   color: var(--faint);
 }
 
-.skill-list {
-  display: grid;
-  gap: 1.1rem;
+.stack-row__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.skill {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.skill__head {
-  display: flex;
+.stack-row__tools li {
+  display: inline-flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.skill__name {
-  font-size: 0.88rem;
-  color: var(--text);
-}
-
-.skill__level {
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  color: var(--faint);
-}
-
-.skill__meter {
-  display: block;
-  height: 2px;
-  background: #191d1f;
-}
-
-.skill__fill {
-  display: block;
-  height: 100%;
-  width: 0%;
-  background: var(--accent);
-}
-
-/* Tools ------------------------------------------------------------------ */
-
-.tools {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0;
-  padding: 0;
-  background: var(--line);
-  border: 1px solid var(--line);
-}
-
-.tool {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1.1rem 1rem;
-  background: var(--bg);
-  font-family: var(--mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
   color: var(--muted);
-  transition: color 0.3s var(--ease);
 }
 
-.tool i {
-  font-size: 1.1rem;
+.stack-row__tools li + li {
+  padding-left: 0.65rem;
+}
+
+/* Trailing separator: a wrapped line never starts with a dangling middot */
+.stack-row__tools li:not(:last-child)::after {
+  content: '·';
+  margin-left: 0.65rem;
   color: var(--faint);
-  transition: color 0.3s var(--ease);
 }
 
-.tool:hover,
-.tool:hover i {
-  color: var(--accent);
+.stack-row__tools i {
+  font-size: 0.8rem;
+  color: var(--faint);
 }
 
-@media (max-width: 960px) {
-  .skills__grid {
+@media (max-width: 760px) {
+  .stack-row {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
   }
 
-  .tools {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .stack-row__count {
+    margin-left: auto;
   }
 
-  .skills__note {
-    display: none;
+  .stack-row__tools li {
+    font-size: 0.9rem;
   }
 }
